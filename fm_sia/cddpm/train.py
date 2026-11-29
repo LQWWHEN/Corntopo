@@ -75,6 +75,9 @@ def get_args(argv=None):
                    help='FM-SIA target: vector=DeltaX/DeltaY; scalar=direct magnitude in D')
     p.add_argument('--sia_prediction', choices=['flow','direct','axial_direct','polar_direct'], default='flow',
                    help='SIA flow, direct scalar, Cartesian spatial-moment or polar vector head')
+    p.add_argument('--polar_ablation', choices=['none','mean_only','head_only','constant_clinical',
+        'stable_components','all_directions','affine_periodic','neutral_radius','neutral_phase'], default='none',
+        help='Fixed matched controls of the native polar readout')
     p.add_argument('--lambda_axis', type=float, default=1., help='Polar direct periodic phase loss weight')
     p.add_argument('--axis_loss_min_magnitude', type=float, default=.1,
                    help='Polar training axis loss: minimum GT magnitude in D; evaluation protocol is unchanged')
@@ -606,7 +609,14 @@ def build_model(args, stats=None):
             if getattr(args, 'sia_split_hidden', False):
                 from model.split_polar import SplitPolarSIAFlowMatching
                 polar_class = SplitPolarSIAFlowMatching
-            if getattr(args, 'linearized_polar_decoder', False):
+            ablation = getattr(args, 'polar_ablation', 'none')
+            if ablation != 'none':
+                if (polar_class is not PolarSIAFlowMatching or image_backbone != 'fno'
+                        or args.fusion_method != 'film' or not args.conditions
+                        or args.polar_component_objective != (ablation == 'stable_components')):
+                    raise ValueError('Polar ablations require the matched native FNO and specified direction objective')
+                coupling_args['ablation'] = ablation
+            if getattr(args, 'linearized_polar_decoder', False) or ablation == 'affine_periodic':
                 if polar_class is not PolarSIAFlowMatching:
                     raise ValueError('Linearized polar decoding uses the unsplit native polar readout')
                 from model.polar_sia import LinearizedPolarSIA
@@ -717,6 +727,8 @@ def make_loader(dataset, args, device, shuffle=False, generator=None):
 
 
 def saved_config_value(config, key):
+    if key == 'polar_ablation':
+        return config.get(key, 'none')
     """Recover historical defaults for checkpoints without newer options."""
     if key in ('sia_quartile_weight', 'axis_reliability_scale') and key not in config:
         return 0.

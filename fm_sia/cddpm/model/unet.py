@@ -14,6 +14,7 @@ class ClinicalConditionEncoder(nn.Module):
         if num_features < 1:
             raise ValueError("Clinical conditioning requires at least one feature")
         self.num_features = num_features
+        self.constant_input = False
         self.global_encoder = nn.Sequential(
             nn.Linear(num_features, embed_dim),
             nn.SiLU(),
@@ -26,6 +27,8 @@ class ClinicalConditionEncoder(nn.Module):
     def forward(self, clinical):
         if clinical is None or clinical.ndim != 2 or clinical.shape[1] != self.num_features:
             raise ValueError(f"clinical must have shape [batch, {self.num_features}]")
+        if self.constant_input:
+            clinical = torch.zeros_like(clinical)
         global_embedding = self.global_encoder(clinical)
         feature_tokens = self.token_norm(
             self.scalar_projection(clinical.unsqueeze(-1))

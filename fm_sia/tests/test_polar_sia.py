@@ -92,6 +92,48 @@ def test_component_supervision_matches_cartesian_objective_with_identical_initia
     assert torch.all(ablated.sia_readout[-1].bias.grad.abs()>0)
 
 
+@pytest.mark.parametrize('arm', ['mean_only','head_only','constant_clinical','neutral_radius','neutral_phase',
+                                 'stable_components','all_directions','affine_periodic'])
+def test_paper_ablation(arm):
+    flags = ['--image_backbone','fno','--fno_modes','4','4','--fno_hidden_channels','8','--fno_layers','1']
+    args = arguments(flags)
+    _, stats = statistics(args)
+    if arm == 'stable_components':
+        flags.append('--polar_component_objective')
+    model = build_model(arguments(flags+['--polar_ablation',arm]), stats)
+    pre = torch.rand(2,1,32,32)
+    clinical = torch.tensor([[1.],[-2.]])
+    features = model.condition_encoder(pre)
+    joined = model.sia_features(features, clinical)
+    target = torch.tensor([[.02,.01],[.6,-.5]])
+    actual = model(pre, pre+.2, target, clinical=clinical, t=torch.tensor([.2,.5]))
+    if arm == 'mean_only':
+        channels = features[-1].shape[1]
+        assert joined[:,:channels].abs().sum()>0 and joined[:,channels:3*channels].count_nonzero()==0
+    elif arm == 'head_only':
+        assert not joined.requires_grad and actual['q_clean'].requires_grad and actual['loss_image'].requires_grad
+    elif arm == 'constant_clinical':
+        torch.testing.assert_close(joined,model.sia_features(features,-clinical))
+        torch.testing.assert_close(model.prepare_image_condition(features,clinical,None),
+                                   model.prepare_image_condition(features,-clinical,None))
+    elif arm.startswith('neutral_'):
+        bias=model.sia_readout[-1].bias
+        index=0 if arm=='neutral_radius' else 1
+        assert bias[index]==0 and bias[1-index]!=0
+    elif arm == 'stable_components':
+        torch.testing.assert_close(actual['loss_vector'],F.huber_loss(actual['q_clean'][1:],target[1:]))
+        empty=model(pre,pre+.2,target*.01,clinical=clinical)
+        assert empty['loss_vector'].item()==0
+    else:
+        q=actual['q_clean']
+        angle=torch.atan2(q[:,1],q[:,0])
+        valid=0. if arm=='all_directions' else .1
+        torch.testing.assert_close(actual['loss_axis'],periodic_axis_loss(angle,target,valid))
+        if arm=='affine_periodic':
+            assert hasattr(model,'decoder_origin')
+    assert torch.isfinite(actual['loss'])
+
+
 def test_linearized_decoder_matches_parent_value_jacobian_and_initial_loss_gradients():
     flags = ['--polar_component_objective', '--image_backbone','fno','--fno_modes','4','4',
              '--fno_hidden_channels','8','--fno_layers','1']

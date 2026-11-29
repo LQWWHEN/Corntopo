@@ -6618,5 +6618,20 @@
     ],
     "completed_groups": 15,
     "checkpoint_files": 0
+  },
+  "paper_ablation_012": {
+    "protocol": "PAPER_ABLATION_012.md",
+    "parent": "012",
+    "status": "preregistered",
+    "fixed_controls": [
+      "mean_only",
+      "head_only",
+      "constant_clinical",
+      "stable_components",
+      "all_directions",
+      "affine_periodic",
+      "neutral_radius",
+      "neutral_phase"
+    ]
   }
 }

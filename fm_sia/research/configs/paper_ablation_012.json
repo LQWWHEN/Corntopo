@@ -1,0 +1,33 @@
+{
+  "parent": "012",
+  "parent_source": "a8bd0232cf64b6f1f12cdf7f8e05e7e4f0d221f8",
+  "base_config": "configs/iteration012.json",
+  "controls": {
+    "mean_only": {
+      "polar_ablation": "mean_only"
+    },
+    "head_only": {
+      "polar_ablation": "head_only"
+    },
+    "constant_clinical": {
+      "polar_ablation": "constant_clinical"
+    },
+    "stable_components": {
+      "polar_ablation": "stable_components",
+      "polar_component_objective": true
+    },
+    "all_directions": {
+      "polar_ablation": "all_directions"
+    },
+    "affine_periodic": {
+      "polar_ablation": "affine_periodic"
+    },
+    "neutral_radius": {
+      "polar_ablation": "neutral_radius"
+    },
+    "neutral_phase": {
+      "polar_ablation": "neutral_phase"
+    }
+  },
+  "protocol": "PAPER_ABLATION_012.md"
+}

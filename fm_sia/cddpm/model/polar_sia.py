@@ -51,8 +51,12 @@ class PolarSIAFlowMatching(AxialSIAFlowMatching):
                  axis_min_magnitude=.1, rank_weight=0., rank_temperature=.2,
                  image_gradient_weight=0., axis_gradient_projection=False,
                  learned_axis_concentration=False, axis_arc_distance=False, quartile_weight=0.,
-                 axis_reliability_scale=0., zero_polar_bias=False, polar_component_objective=False, **kwargs):
+                 axis_reliability_scale=0., zero_polar_bias=False, polar_component_objective=False,
+                 ablation='none', **kwargs):
         super().__init__(*args, **kwargs)
+        self.ablation = ablation
+        if ablation == 'constant_clinical':
+            self.unet.clinical_encoder.constant_input = True
         if (not all(math.isfinite(v) for v in (initial_magnitude, initial_phase, lambda_axis, axis_min_magnitude))
                 or initial_magnitude < 0 or lambda_axis <= 0 or axis_min_magnitude < 0):
             raise ValueError('Invalid polar initialization or axis objective')
@@ -84,10 +88,24 @@ class PolarSIAFlowMatching(AxialSIAFlowMatching):
                 bias.zero_()
             else:
                 bias.copy_(bias.new_tensor([magnitude + math.log(-math.expm1(-magnitude)), initial_phase]))
+                if ablation == 'neutral_radius':
+                    bias[0].zero_()
+                elif ablation == 'neutral_phase':
+                    bias[1].zero_()
         self.axis_concentration_head = None
         if learned_axis_concentration:
             from model.axis_concentration import AxisConcentration
             self.axis_concentration_head = AxisConcentration()
+
+    def sia_features(self, condition_features, clinical):
+        features = super().sia_features(condition_features, clinical)
+        if self.ablation == 'head_only':
+            return features.detach()
+        if self.ablation == 'mean_only':
+            channels = condition_features[-1].shape[1]
+            mean, moments, embedding = features.split([channels, 2*channels, features.shape[1]-3*channels], dim=1)
+            return torch.cat((mean, torch.zeros_like(moments), embedding), dim=1)
+        return features
 
     def predict_polar(self, condition_features, clinical):
         return self.decode_output(self.sia_readout(self.sia_features(condition_features, clinical)))
@@ -131,7 +149,8 @@ class PolarSIAFlowMatching(AxialSIAFlowMatching):
             auxiliary = quartile_loss(quartiles / self.sia_ref, target.norm(dim=-1) / self.sia_ref)
             extra_logs.update(loss_radial_median=magnitude_loss, loss_radial_quartiles=auxiliary)
             magnitude_loss = magnitude_loss + self.quartile_weight * auxiliary
-        axis_loss = periodic_axis_loss(phase, target, self.axis_min_magnitude, self.axis_arc_distance,
+        direction_threshold = 0. if self.ablation == 'all_directions' else self.axis_min_magnitude
+        axis_loss = periodic_axis_loss(phase, target, direction_threshold, self.axis_arc_distance,
                                        self.axis_reliability_scale)
         if self.axis_concentration_head is not None:
             from model.axis_concentration import concentration_axis_loss
@@ -141,7 +160,12 @@ class PolarSIAFlowMatching(AxialSIAFlowMatching):
             extra_logs['axis_kappa_min'] = concentration.detach().min()
             extra_logs['axis_kappa_max'] = concentration.detach().max()
         if self.polar_component_objective:
-            component_loss = F.huber_loss(q/self.sia_ref, target/self.sia_ref, delta=self.huber_delta)
+            if self.ablation == 'stable_components':
+                stable = target.norm(dim=-1) >= self.axis_min_magnitude
+                errors = F.huber_loss(q/self.sia_ref, target/self.sia_ref, delta=self.huber_delta, reduction='none')
+                component_loss = (errors.mean(dim=-1)*stable).sum()/stable.sum().clamp_min(1)
+            else:
+                component_loss = F.huber_loss(q/self.sia_ref, target/self.sia_ref, delta=self.huber_delta)
             direction_term = self.lambda_vector * component_loss
             extra_logs.update(loss_vector=component_loss, axis_cosine_diagnostic=axis_loss.detach())
         else:
