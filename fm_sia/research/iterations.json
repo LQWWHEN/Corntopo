@@ -6622,7 +6622,7 @@
   "paper_ablation_012": {
     "protocol": "PAPER_ABLATION_012.md",
     "parent": "012",
-    "status": "preregistered",
+    "status": "completed",
     "fixed_controls": [
       "mean_only",
       "head_only",
@@ -6632,6 +6632,16 @@
       "affine_periodic",
       "neutral_radius",
       "neutral_phase"
-    ]
+    ],
+    "source": "23bdeda2c1cd994f3f78115437541c013dac2629",
+    "tested": [
+      "mean_only",
+      "head_only",
+      "constant_clinical",
+      "stable_components",
+      "all_directions",
+      "affine_periodic"
+    ],
+    "remaining_checkpoints": 0
   }
 }
