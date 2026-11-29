@@ -1,0 +1,66 @@
+{
+  "parent": "012",
+  "base_config": "configs/iteration012.json",
+  "reuse": {
+    "all": "012",
+    "empty": "paper_ablation_012/constant_clinical"
+  },
+  "field_subsets": {
+    "age": [
+      "pre_age_years"
+    ],
+    "astig": [
+      "pre_GENERAL DATA_Cornea Front Astig"
+    ],
+    "kmax": [
+      "pre_GENERAL DATA_K Max (Front)"
+    ],
+    "pachy": [
+      "pre_GENERAL DATA_Pachy Min"
+    ],
+    "age_astig": [
+      "pre_age_years",
+      "pre_GENERAL DATA_Cornea Front Astig"
+    ],
+    "age_kmax": [
+      "pre_age_years",
+      "pre_GENERAL DATA_K Max (Front)"
+    ],
+    "age_pachy": [
+      "pre_age_years",
+      "pre_GENERAL DATA_Pachy Min"
+    ],
+    "astig_kmax": [
+      "pre_GENERAL DATA_Cornea Front Astig",
+      "pre_GENERAL DATA_K Max (Front)"
+    ],
+    "astig_pachy": [
+      "pre_GENERAL DATA_Cornea Front Astig",
+      "pre_GENERAL DATA_Pachy Min"
+    ],
+    "kmax_pachy": [
+      "pre_GENERAL DATA_K Max (Front)",
+      "pre_GENERAL DATA_Pachy Min"
+    ],
+    "age_astig_kmax": [
+      "pre_age_years",
+      "pre_GENERAL DATA_Cornea Front Astig",
+      "pre_GENERAL DATA_K Max (Front)"
+    ],
+    "age_astig_pachy": [
+      "pre_age_years",
+      "pre_GENERAL DATA_Cornea Front Astig",
+      "pre_GENERAL DATA_Pachy Min"
+    ],
+    "age_kmax_pachy": [
+      "pre_age_years",
+      "pre_GENERAL DATA_K Max (Front)",
+      "pre_GENERAL DATA_Pachy Min"
+    ],
+    "astig_kmax_pachy": [
+      "pre_GENERAL DATA_Cornea Front Astig",
+      "pre_GENERAL DATA_K Max (Front)",
+      "pre_GENERAL DATA_Pachy Min"
+    ]
+  }
+}

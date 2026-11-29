@@ -6643,5 +6643,31 @@
       "affine_periodic"
     ],
     "remaining_checkpoints": 0
+  },
+  "clinical_fields_012": {
+    "status": "preregistered",
+    "parent": "012",
+    "protocol": "CLINICAL_FIELDS_012.md",
+    "config": "configs/clinical_fields_012.json",
+    "new_arms": [
+      "age",
+      "astig",
+      "kmax",
+      "pachy",
+      "age_astig",
+      "age_kmax",
+      "age_pachy",
+      "astig_kmax",
+      "astig_pachy",
+      "kmax_pachy",
+      "age_astig_kmax",
+      "age_astig_pachy",
+      "age_kmax_pachy",
+      "astig_kmax_pachy"
+    ],
+    "existing_arms": {
+      "all": "012",
+      "empty": "paper_ablation_012/constant_clinical"
+    }
   }
 }

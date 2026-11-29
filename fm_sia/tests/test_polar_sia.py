@@ -26,6 +26,35 @@ def statistics(args):
     return df,{'sia':fit_sia_stats(args,df,[1,2])}
 
 
+def test_clinical_field_combinations_preserve_parent_and_mask_both_branches():
+    import itertools
+    fields=['age','cylinder','Kmax','thickness']
+    flags=['--image_backbone','fno','--fno_modes','4','4','--fno_hidden_channels','8',
+           '--fno_layers','1','--conditions',*fields]
+    args=arguments(flags)
+    _,stats=statistics(args)
+    torch.manual_seed(125)
+    parent=build_model(args,stats).eval()
+    image=torch.rand(2,1,32,32)
+    x=torch.randn(2,4)
+    with torch.no_grad():
+        parent.sia_readout[-1].weight.normal_()
+        for size in (1,2,3):
+            for kept in itertools.combinations(fields,size):
+                model=build_model(arguments([*flags,'--clinical_keep_fields',*kept]),stats).eval()
+                model.load_state_dict(parent.state_dict(),strict=True)
+                mask=torch.tensor([f in kept for f in fields])
+                features=parent.condition_encoder(image)
+                reference=x.masked_fill(~mask,0.)
+                torch.testing.assert_close(model.sia_features(features,x),parent.sia_features(features,reference))
+                torch.testing.assert_close(model.prepare_image_condition(features,x,None),
+                                           parent.prepare_image_condition(features,reference,None))
+                expected=parent.sample(image,clinical=reference,steps=1)
+                actual=model.sample(image,clinical=x,steps=1)
+                for key in ('pred','sia_vector'):
+                    torch.testing.assert_close(actual[key],expected[key],rtol=0,atol=0)
+
+
 def test_polar_periodicity_consistency_and_separate_output_gradients():
     raw=torch.tensor([[.3,math.radians(2)],[.3,math.radians(362)],[-20.,0.]],dtype=torch.float64,requires_grad=True)
     q,magnitude,phase=decode_polar(raw)

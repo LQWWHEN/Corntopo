@@ -67,6 +67,8 @@ def get_args(argv=None):
     p.add_argument('--ema_decay', type=float, default=0.995)
     p.add_argument('--objective', default='grad')
     p.add_argument('--conditions', nargs='+', default=[])
+    p.add_argument('--clinical_keep_fields', nargs='+', default=None,
+                   help='Retain these standardized clinical fields and clamp the other input slots to zero')
     p.add_argument('--targets', nargs='+', default=[], help='Legacy extra fields; SIA uses the selected mode-specific label columns')
     p.add_argument('--fusion_method', choices=['none','concat','add','self_attention','cross_attention','film','cross_attention_zero','radial_film','meridional_film','scale_exchange_film','parity_film','early_clinical_film'], default='none')
     p.add_argument('--clinical_embed_dim', type=int, default=128)
@@ -206,6 +208,14 @@ def get_args(argv=None):
 
 
 def check_args(a):
+    kept = getattr(a, 'clinical_keep_fields', None)
+    if kept is not None:
+        if (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct' or a.image_backbone != 'fno'
+                or a.fusion_method != 'film' or a.eye_frame != 'native' or a.sia_feature_fusion != 'lab'
+                or a.polar_ablation != 'none'):
+            raise ValueError('Clinical field masking is defined for the native polar FNO with shared clinical FiLM')
+        if len(set(kept)) != len(kept) or not set(kept).issubset(a.conditions):
+            raise ValueError('Each kept clinical field must be a distinct configured condition')
     if a.fusion_method == 'cross_attention_zero' and (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct'
                                                        or a.image_backbone != 'fno'):
         raise ValueError('Zero-initialized clinical cross-attention requires a polar-direct conditional FNO')
@@ -558,6 +568,9 @@ def build_model(args, stats=None):
             raise ValueError('FM-SIA requires saved/fitted training-fold SIA statistics')
         if getattr(args, 'sia_prediction', 'flow') == 'polar_direct':
             from model.polar_sia import PolarSIAFlowMatching
+            kept = getattr(args, 'clinical_keep_fields', None)
+            if kept is not None:
+                unet.clinical_encoder.keep_fields = torch.tensor([name in kept for name in args.conditions])
             polar_class, coupling_args = PolarSIAFlowMatching, {}
             if getattr(args, 'sia_feature_fusion', 'lab') == 'clinical_spatial_pool':
                 from model.clinical_spatial_pool import ClinicalSpatialPolarSIA
