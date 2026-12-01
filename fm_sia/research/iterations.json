@@ -6645,7 +6645,7 @@
     "remaining_checkpoints": 0
   },
   "clinical_fields_012": {
-    "status": "original_completed_full_test_supplement_registered",
+    "status": "complete_all_subsets_validated_tested_and_analyzed",
     "test_completion_plan": "configs/clinical_fields_012_full_test.json",
     "parent": "012",
     "protocol": "CLINICAL_FIELDS_012.md",
