@@ -1647,9 +1647,12 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "test_evaluated": false,
-      "test_reporting_required": true
+      "test_reporting_required": true,
+      "source_commit": "a00a0f2eb3441af56e4d107e0f5f452fb65a0ae7",
+      "source_audit": "PASS",
+      "start_after_group_test": "069"
     }
   ],
   "artifact_policy": {
@@ -1853,7 +1856,8 @@
     "active_trial": "067",
     "queued_trials": [
       "068",
-      "069"
+      "069",
+      "070"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
