@@ -1557,11 +1557,18 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "training_validation",
-      "test_evaluated": false,
+      "status": "completed_test_once",
+      "test_evaluated": true,
       "source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
       "source_audit": "PASS",
-      "test_reporting_required": true
+      "test_reporting_required": true,
+      "audit": "PASS",
+      "validation_gate_passed": false,
+      "near_eligible": false,
+      "eligible_for_group_selection": false,
+      "group_closed": true,
+      "checkpoint_state": "cleaned",
+      "checkpoint_files": 0
     },
     {
       "id": "067",
@@ -1577,7 +1584,7 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "test_evaluated": false,
       "source_commit": "bfd5de187f792cbe4a381b68573554f459e63c04",
       "start_after_validation": "066",
@@ -1809,7 +1816,7 @@
   "campaign_state": {
     "status": "validation_running",
     "date": "2026-12-06",
-    "completed_through": "065",
+    "completed_through": "066",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
     "active_experiment_jobs": 1,
@@ -1822,12 +1829,11 @@
     "next_new_proposal": "070",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
-      "066"
+      "067"
     ],
-    "latest_completed_trial": "065",
-    "active_trial": "066",
+    "latest_completed_trial": "066",
+    "active_trial": "067",
     "queued_trials": [
-      "067",
       "068",
       "069"
     ],
@@ -2835,6 +2841,18 @@
       "selected_id": "063_4",
       "test_evaluated": true,
       "checkpoint_files": 0
+    },
+    "tuning_from_066": {
+      "parent_id": "066",
+      "status": "completed",
+      "group_closed": true,
+      "selected_id": null,
+      "test_evaluated": true,
+      "checkpoint_files": 0,
+      "hyperparameter_trials_used": 0,
+      "test_members": [
+        "066"
+      ]
     }
   },
   "pre026_tuning_review": {
