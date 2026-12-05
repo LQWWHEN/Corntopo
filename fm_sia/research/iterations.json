@@ -1667,6 +1667,24 @@
       "source_commit": "a00a0f2eb3441af56e4d107e0f5f452fb65a0ae7",
       "source_audit": "PASS",
       "start_after_group_test": "069"
+    },
+    {
+      "id": "071",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "symmetric_conditional_residual_distribution",
+      "proposal": "ITERATION_071.md",
+      "config": "configs/iteration071.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "preregistered",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true
     }
   ],
   "artifact_policy": {

@@ -159,7 +159,7 @@ class CornealTopoDataset(Dataset):
                  data_type='raw', image_size=None, normalize=True, transforms=None,
                  seed=42, indices=None, labels=None, dataframe=None,
                  clinical_mean=None, clinical_std=None, image_stats=None, paired_transform=None,
-                 training_references=None):
+                 training_references=None, center_roles=None):
         if data_type != 'raw':
             raise ValueError('This physically scaled pipeline requires raw .npy maps')
         if indices is not None and labels is not None:
@@ -179,6 +179,7 @@ class CornealTopoDataset(Dataset):
         self.image_size, self.transforms = image_size, transforms
         self.paired_transform = paired_transform
         self.training_references = training_references
+        self.center_roles = center_roles
         self.normalize, self.image_stats = normalize, image_stats
         if normalize and image_stats is None:
             raise ValueError('Supply training-fold image_stats; per-image normalization is intentionally disabled')
@@ -231,6 +232,8 @@ class CornealTopoDataset(Dataset):
                       targets=torch.tensor([float(row[c]) for c in self.targets]), label=label)
         if self.training_references is not None:
             sample['training_reference'] = torch.from_numpy(self.training_references[label])
+        if self.center_roles is not None:
+            sample['center_role'] = torch.tensor(self.center_roles[label], dtype=torch.bool)
         return self.paired_transform(sample) if self.paired_transform is not None else sample
 
 

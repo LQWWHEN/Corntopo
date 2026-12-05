@@ -40,19 +40,21 @@ def load_inputs(split_file, data_root, run):
     for key, actual in hashes.items():
         if config.get(key) is not None and config[key] != actual:
             raise ValueError(f'Input {key} does not match the saved run')
-    labels, groups, fingerprint = _labels_and_groups(pd.read_excel(excel))
+    patients = pd.read_excel(excel)
+    labels, groups, fingerprint = _labels_and_groups(patients)
     splits = read_json(split_file)
     _validate_splits(splits, labels, groups, fingerprint, config['seed'], splits['n_splits'])
     count = config['k_folds']
     if not 1 <= count <= len(splits['folds']):
         raise ValueError('Saved run fold count is outside the frozen split')
     args = SimpleNamespace(data_root=data_root, image_size=config['image_size'],
-                           invalid_zero=config['invalid_zero'])
+                           invalid_zero=config['invalid_zero'],
+                           center_split_patients=patients if config.get('symmetric_residual_flow') else None)
     return config, args, splits['folds'][:count], hashes
 
 
 def training_reference(normalization, train_labels, args, expects_saved=False):
-    """Reconstruct the model's normalized float32 template, then return diopters."""
+    """Verify the internal template and return the common full-fold reference in diopters."""
     scale = normalization['scale']
     if not np.isfinite(scale) or scale <= 0:
         raise ValueError('Invalid saved training image scale')
@@ -62,8 +64,14 @@ def training_reference(normalization, train_labels, args, expects_saved=False):
         raise ValueError('Saved normalization is missing the configured mean change reference')
     if saved is not None:
         saved = np.asarray(saved, dtype=np.float32)
-        if not np.array_equal(saved, rebuilt):
-            raise ValueError('Saved mean change map does not match the frozen training-fold reconstruction')
+        expected = rebuilt
+        if getattr(args, 'center_split_patients', None) is not None:
+            from patient_cv import symmetric_residual_roles
+            roles, _ = symmetric_residual_roles(args.center_split_patients, train_labels)
+            center = [label for label in train_labels if roles[label]]
+            expected = np.asarray(fit_mean_power_change(args, center, scale), dtype=np.float32)
+        if not np.array_equal(saved, expected):
+            raise ValueError('Saved mean change map does not match its designated training patients')
     return rebuilt.astype(np.float64) * scale, saved is not None
 
 

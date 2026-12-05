@@ -193,6 +193,10 @@ class MultiTaskBalancer:
 
 def build_task_balancer(args, model, device):
     method = getattr(args, 'loss_balance', 'fixed')
+    if getattr(args, 'symmetric_residual_flow', False):
+        if method != 'fixed':
+            raise ValueError('Symmetric residual flow uses fixed center and distribution objectives')
+        return None
     if getattr(args, 'image_backbone', None) == 'joint_function_flow':
         if method != 'fixed':
             raise ValueError('Joint function flow uses its fixed latent and physical endpoint losses')

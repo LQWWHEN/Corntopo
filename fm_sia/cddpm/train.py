@@ -17,7 +17,7 @@ from dataloader import (CornealTopoDataset, feature_stats, fit_image_stats,
                         validate_table, validate_maps, sia_target_columns)
 from transforms import DataTransform
 from power_augmentation import PairedSphericalShift, PRE_KMAX
-from patient_cv import load_or_create_cv_splits
+from patient_cv import load_or_create_cv_splits, symmetric_residual_roles
 from metrics import MetricAccumulator, axis_details
 from visualization import save_visuals, visualization_spec
 from model.encoder import ConditionEncoder
@@ -111,6 +111,8 @@ def get_args(argv=None):
                    help='Integrate individual departures from the training-fold mean power change')
     p.add_argument('--case_context_flow', action='store_true',
                    help='Integrate image and SIA residuals around a same-fold patient context')
+    p.add_argument('--symmetric_residual_flow', action='store_true',
+                   help='Fit a deterministic FRONT/SIA center and an odd joint residual flow on separate training patients')
     p.add_argument('--image_local_residual', action='store_true',
                    help='Add a preoperative-mask mean-free two-scale local CNN to conditional FNO velocity')
     p.add_argument('--sia_radial_contrast', action='store_true',
@@ -217,6 +219,23 @@ def get_args(argv=None):
 
 def check_args(a):
     case_context_flow = getattr(a, 'case_context_flow', False)
+    symmetric_flow = getattr(a, 'symmetric_residual_flow', False)
+    if symmetric_flow:
+        from case_context import CASE_FIELDS
+        if (a.model != 'fm_sia' or a.sia_mode != 'vector' or a.sia_prediction != 'flow'
+                or a.image_backbone != 'power_change_fno' or not a.mean_change_reference or case_context_flow
+                or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.image_size != 128
+                or a.eye_frame != 'native' or a.augmentation != 'none' or a.conditions != CASE_FIELDS
+                or a.fusion_method != 'film' or a.sia_feature_fusion != 'lab' or a.image_loss_units != 'normalized'
+                or a.reconstruction_domain != 'valid' or a.loss_balance != 'fixed' or a.ode_solver != 'euler'
+                or a.eval_samples != 1 or a.use_ema or a.sia_ref != 1 or a.axis_loss_min_magnitude != .1
+                or not math.isfinite(a.lambda_sia) or a.lambda_sia <= 0 or a.lambda_vector != 1
+                or a.polar_ablation != 'none'
+                or a.preop_vector_source or a.center_sia_by_eye or a.zero_induced_source
+                or a.transported_radius or a.subtract_source_velocity
+                or a.optical_sia_velocity or a.optical_sia_residual):
+            raise ValueError('Symmetric residual flow requires native four-field FRONT power-change FNO, '
+                             'a center-only mean-change reference, joint vector losses and one center prediction')
     if case_context_flow:
         from case_context import check_case_context_args
         check_case_context_args(a)
@@ -423,7 +442,7 @@ def check_args(a):
     polar_operator = (a.image_backbone in ('axis_factorized_fno', 'cosine_operator', 'blur_unet',
                        'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno',
                        'moment_routed_fno', 'aperture_fno')
-                       or (a.image_backbone == 'power_change_fno' and not case_context_flow))
+                       or (a.image_backbone == 'power_change_fno' and not (case_context_flow or symmetric_flow)))
     if polar_operator and (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct'):
         raise ValueError(f'{a.image_backbone} requires polar-direct FM-SIA')
     if a.image_backbone in ('fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno', 'moment_routed_fno', 'aperture_fno', 'power_change_fno') and (min(*a.fno_modes,a.fno_hidden_channels,a.fno_layers)<1
@@ -534,6 +553,9 @@ def resolve_device(name, cpu_threads=2):
 
 
 def build_model(args, stats=None):
+    if getattr(args, 'symmetric_residual_flow', False):
+        from model.symmetric_residual_flow import SymmetricResidualFlow
+        return SymmetricResidualFlow(args, stats)
     if getattr(args, 'image_backbone', None) == 'joint_function_flow':
         from model.joint_function_flow import AffineJointFunctionFlow, JointFunctionFlow
         flow = AffineJointFunctionFlow if getattr(args, 'affine_function_flow', False) else JointFunctionFlow
@@ -756,8 +778,13 @@ def build_model(args, stats=None):
                  sample_steps=args.sample_steps, ddim_eta=args.ddim_eta)
 
 
-def make_dataset(args, dataframe, labels, stats, training=False, references=None):
+def make_dataset(args, dataframe, labels, stats, training=False, references=None, center_roles=None):
     clinical = stats.get('clinical')
+    expects_roles = training and getattr(args, 'symmetric_residual_flow', False)
+    if expects_roles and (center_roles is None or set(center_roles) != set(labels)):
+        raise ValueError('Symmetric residual training requires a role for every training eye')
+    if not expects_roles and center_roles is not None:
+        raise ValueError('Center and distribution roles are training-only')
     if training and getattr(args, 'preop_vector_source', False):
         from model.preop_vector_source import crossfit_references
         references = crossfit_references(dataframe[dataframe.label_index.isin(labels)], args.sia_columns)
@@ -770,7 +797,7 @@ def make_dataset(args, dataframe, labels, stats, training=False, references=None
         image_stats=stats['image'], clinical_mean=clinical['mean'] if clinical else None,
         clinical_std=clinical['std'] if clinical else None,
         transforms=DataTransform() if training and args.augmentation == 'd4' else None, paired_transform=paired,
-        training_references=references)
+        training_references=references, center_roles=center_roles)
 
 
 def make_loader(dataset, args, device, shuffle=False, generator=None):
@@ -795,7 +822,7 @@ def saved_config_value(config, key):
     if key == 'sia_radial_contrast' and key not in config:
         return False
     if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow', 'supervised_function_basis',
-               'case_context_flow') and key not in config:
+               'case_context_flow', 'symmetric_residual_flow') and key not in config:
         return False
     if key == 'image_gradient_weight' and key not in config:
         return 0.
@@ -856,6 +883,10 @@ def forward_batch(model, batch, device, reconstruction_domain='valid'):
             reference = batch['training_reference']
             pre_info['training_reference'] = (reference if getattr(model, 'uses_case_context', False)
                                               else reference.to(device))
+        if getattr(model, 'uses_symmetric_residual_flow', False):
+            if 'center_role' not in batch:
+                raise ValueError('Symmetric residual training batch is missing its patient role')
+            pre_info['center_role'] = batch['center_role'].to(device)
         return model(pre, post, batch['sia_vector'].to(device), clinical=clinical, mask=mask, **pre_info)
     from model.fm import FlowMatching
     if isinstance(model, FlowMatching):
@@ -867,6 +898,10 @@ def forward_batch(model, batch, device, reconstruction_domain='valid'):
 def train_one_epoch(model, loader, optimizer, device, ema=None, reconstruction_domain='valid',
                     balancer=None):
     model.train(); totals = {}; n = 0
+    role_counts = {}
+    symmetric_flow = getattr(model, 'uses_symmetric_residual_flow', False)
+    gradient_groups = ((tuple(model.center.parameters()), tuple(model.residual.parameters()))
+                       if symmetric_flow else (tuple(model.parameters()),))
     shared = (gradnorm_shared_parameters(model)
               if balancer is not None and balancer.method == 'gradnorm' else ())
     for batch in tqdm(loader, desc='Train'):
@@ -880,21 +915,30 @@ def train_one_epoch(model, loader, optimizer, device, ema=None, reconstruction_d
         if not torch.isfinite(loss):
             raise FloatingPointError('Non-finite training loss')
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+        for parameters in gradient_groups:
+            torch.nn.utils.clip_grad_norm_(parameters, 1.0, error_if_nonfinite=True)
         optimizer.step()
         if balancer is not None:
             balancer.step()
         if ema is not None:
             ema.update(model)
         count = batch['input'].shape[0]; n += count
+        if symmetric_flow:
+            n_center = int(batch['center_role'].sum().item())
+            role_batch_counts = {'loss_center': n_center, 'loss_residual': count - n_center}
         for key, value in output.items():
             if key.startswith(('loss', 'gradient_', 'axis_kappa_')):
-                totals[key] = totals.get(key, 0.0) + value.detach().item()*count
+                weight = count
+                if symmetric_flow and key.startswith(('loss_center', 'loss_residual')):
+                    role = '_'.join(key.split('_', 2)[:2])
+                    weight = role_batch_counts[role]
+                    role_counts[key] = role_counts.get(key, 0) + weight
+                totals[key] = totals.get(key, 0.0) + value.detach().item()*weight
         for key, value in balance_logs.items():
             totals[key] = totals.get(key, 0.0) + value.detach().item()*count
     if n == 0:
         raise ValueError('Empty training loader')
-    metrics = {k: v/n for k, v in totals.items()}
+    metrics = {k: v/max(role_counts.get(k, n), 1) for k, v in totals.items()}
     if balancer is not None:
         balancer.end_epoch(metrics)
     return metrics
@@ -1040,6 +1084,9 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                 count += 1
     metrics = acc.compute()
     if output_dir:
+        symmetric_flow = getattr(args, 'symmetric_residual_flow', False)
+        point_protocol = (dict(symmetric_residual_flow=True, point_sampling='deterministic center',
+                               point_ode_steps=0) if symmetric_flow else {})
         pd.DataFrame(rows).to_csv(output_dir/'predictions.csv', index=False, encoding='utf-8-sig')
         json_save(output_dir/'metrics.json', metrics)
         json_save(output_dir/'evaluation.json', dict(samples=count, ssim_valid_images=acc.ssim_count,
@@ -1071,14 +1118,15 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
             axis_reliability_scale=getattr(args, 'axis_reliability_scale', 0.),
             axis_protocol=dict(period_degrees=180, zero_epsilon_D=1e-8, stable_gt_threshold_D=.1,
                 undefined_prediction_penalty_degrees=90, vector_for_axis='mean predicted physical vector'),
-            SIA_point_estimator=('norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
+            SIA_point_estimator=('norm and axis of the deterministic center vector' if symmetric_flow
+                                 else 'norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
                                  else 'deterministic preoperative-velocity-coupled magnitude/phase vector head' if getattr(args, 'sia_velocity_coupling', False)
                                  else 'deterministic preoperative-only magnitude/phase physical vector head' if getattr(args, 'sia_prediction', 'flow') == 'polar_direct'
                                  else 'deterministic preoperative-only spatial-moment vector head' if getattr(args, 'sia_prediction', 'flow') == 'axial_direct'
                                  else 'deterministic preoperative-only magnitude head' if getattr(args, 'sia_prediction', 'flow') == 'direct'
                                  else 'mean of nonnegative projected scalar samples' if getattr(args, 'sia_mode', 'vector') == 'scalar'
                                  else 'mean of per-sample norms'),
-            sample_std_is_calibrated_uncertainty=False))
+            sample_std_is_calibrated_uncertainty=False, **point_protocol))
     return metrics
 
 
@@ -1172,6 +1220,24 @@ def normalization_record(stats):
     return {**stats, 'function_flow': record}
 
 
+def fit_symmetric_residual_reference(args, df, train_labels, stats, *, resume=False):
+    """Fit the center-only paired mean using the unchanged outer training scale."""
+    from dataloader import fit_mean_power_change
+
+    roles, receipt = symmetric_residual_roles(df, train_labels)
+    if resume and stats.get('symmetric_residual_roles') != receipt:
+        raise ValueError('Rebuilt center/distribution membership differs from the checkpoint')
+    center_labels = [label for label in train_labels if roles[label]]
+    mean_change = fit_mean_power_change(args, center_labels, stats['image']['scale'])
+    if resume:
+        if stats['image'].get('mean_change') != mean_change:
+            raise ValueError('Rebuilt center training mean change differs from the checkpoint')
+    else:
+        stats['image']['mean_change'] = mean_change
+        stats['symmetric_residual_roles'] = receipt
+    return roles
+
+
 def verify_frozen_validation(reference, number, args, stats, history):
     """Compare a frozen rerun before any test batch is evaluated in this fold."""
     reference = Path(reference)
@@ -1223,6 +1289,7 @@ def run_fold(args, df, fold, device):
         raise FileNotFoundError('Cannot resume without last.pth; checkpoint-free runs must restart in a new directory')
     ckpt = None
     memory_best = None
+    symmetric_flow = getattr(args, 'symmetric_residual_flow', False)
     if args.resume and last.exists():
         ckpt = torch.load(last, map_location='cpu', weights_only=False)
         if ckpt['pipeline_version'] != PIPELINE_VERSION or ckpt['fold'] != fold:
@@ -1238,14 +1305,17 @@ def run_fold(args, df, fold, device):
         stats = dict(image=fit_image_stats(args, fold['train']),
                      clinical=feature_stats(df, fold['train'], args.conditions),
                      sia=fit_sia_stats(args, df, fold['train']))
-        if getattr(args, 'mean_change_reference', False):
+        if getattr(args, 'mean_change_reference', False) and not symmetric_flow:
             from dataloader import fit_mean_power_change
             stats['image']['mean_change'] = fit_mean_power_change(args, fold['train'], stats['image']['scale'])
         if args.image_backbone == 'joint_function_flow':
             from model.joint_function_flow import fit_function_stats
             stats['function_flow'] = fit_function_stats(args, fold['train'], stats['image'],
                                                         dataframe=df, clinical_stats=stats['clinical'])
+    center_roles = (fit_symmetric_residual_reference(args, df, fold['train'], stats, resume=ckpt is not None)
+                    if symmetric_flow else None)
     training_support = None
+    training_kwargs = {'center_roles': center_roles} if symmetric_flow else {}
     if getattr(args, 'case_context_flow', False):
         from case_context import case_context_record, fit_case_context
         compiled, training_support = fit_case_context(args, df, fold['train'], stats['image'], stats['clinical'])
@@ -1253,11 +1323,11 @@ def run_fold(args, df, fold, device):
             raise ValueError('Rebuilt context differs from the saved training fold')
         if not ckpt:
             stats['case_context'] = compiled
+        training_kwargs['references'] = training_support.references
     json_save(folder/'normalization.json', normalization_record(stats))
     partitions = ('train','val') if args.validation_only else ('train','val','test')
     datasets = {part: make_dataset(args, df, fold[part], stats, training=part == 'train',
-                                  references=training_support.references
-                                  if part == 'train' and training_support is not None else None)
+                                  **(training_kwargs if part == 'train' else {}))
                 for part in partitions}
     loaders = {part: make_loader(ds, args, device, shuffle=part=='train', generator=generator if part=='train' else None)
                for part,ds in datasets.items()}

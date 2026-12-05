@@ -180,6 +180,8 @@ python cddpm/predict.py --checkpoint cddpm/results/FRONT/fm_sia_fusion/CA/fold_0
 
 `--clinical` 的顺序必须与训练命令相同；这里的四个数仅是演示值，需替换为该病例真实术前数据。该命令不读取 Excel、真实术后图或 SIA 标签。输出 `post_prediction_raw.npy`、`prediction.npz` 和 `prediction.json`。`--samples` 与 `--seed` 可指定采样次数和种子。
 
+使用 `--symmetric_residual_flow` 时，外层训练折的全部眼用于拟合图像归一化、临床统计量和 SIA 统计量。种子 71 固定分配的中心组提供 `术前图 + 平均变化` 中的配对平均变化。验证、测试和单例预测复用所选折的这两套统计。`normalization.json` 记录两组患者数、眼数和成员哈希。`predict.py` 输出该眼的确定性中心（`--samples 1`），模型的独立分布抽样入口另行生成成对残差。
+
 ## 验证范围
 
 ```bash

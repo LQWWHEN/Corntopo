@@ -91,6 +91,44 @@ def _labels_and_groups(df):
     return labels, group_by_label, fingerprint
 
 
+def symmetric_residual_roles(df, train_labels):
+    """Assign the whole outer training fold to center (True) and distribution (False)."""
+    _, group_by_label, _ = _labels_and_groups(df)
+    train = set(train_labels)
+    if len(train) != len(train_labels) or not train <= group_by_label.keys():
+        raise ValueError('Symmetric residual roles require unique outer training labels')
+    train_groups = {group_by_label[label] for label in train}
+    members = {group: [] for group in train_groups}
+    for label, group in group_by_label.items():
+        if group in train_groups:
+            if label not in train:
+                raise ValueError('A training patient is split across outer partitions')
+            members[group].append(label)
+
+    def label_key(label):
+        return type(label).__name__, str(label)
+
+    groups = sorted((sorted(labels, key=label_key) for labels in members.values()),
+                    key=lambda labels: tuple(map(label_key, labels)))
+    if len(groups) < 2:
+        raise ValueError('Symmetric residual roles require at least two outer training patients')
+    seed = 71
+    n_distribution = (len(groups) + 4) // 5
+    distribution_indices = set(np.random.default_rng(seed).permutation(len(groups))[:n_distribution])
+    center = [labels for index, labels in enumerate(groups) if index not in distribution_indices]
+    distribution = [groups[index] for index in sorted(distribution_indices)]
+    roles = {label: role for role, patients in ((True, center), (False, distribution))
+             for labels in patients for label in labels}
+    receipt = dict(version=1, seed=seed, rng='numpy.default_rng(PCG64)',
+                   order='lexical list of (label type name, label string) within and across patients',
+                   distribution_fraction=.2, distribution_rounding='ceil')
+    for name, patients in (('center', center), ('distribution', distribution)):
+        payload = json.dumps(patients, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+        receipt[name] = dict(patients=len(patients), eyes=sum(map(len, patients)),
+                             membership_sha256=hashlib.sha256(payload.encode('utf-8')).hexdigest())
+    return roles, receipt
+
+
 def _validate_splits(splits, labels, group_by_label, fingerprint, seed, n_splits):
     if (splits.get("version"), splits.get("seed"), splits.get("n_splits")) != (
         SPLIT_VERSION, seed, n_splits
