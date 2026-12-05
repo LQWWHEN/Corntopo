@@ -1603,6 +1603,24 @@
       "source_commit": "57ba37ef27bc1d1b31695a0e439ec586325a3c29",
       "start_after_validation": "067",
       "start_after_group_test": "066"
+    },
+    {
+      "id": "069",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "case_context_residual_operator",
+      "proposal": "ITERATION_069.md",
+      "config": "configs/iteration069.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "tuning_trial_limit": 5,
+      "tuning_trials_used": 0,
+      "status": "preregistered",
+      "test_evaluated": false,
+      "test_reporting_required": true
     }
   ],
   "artifact_policy": {
@@ -1797,7 +1815,7 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "069",
+    "next_new_proposal": "070",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
       "066"

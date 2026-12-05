@@ -107,6 +107,8 @@ def get_args(argv=None):
                    help='Fit an affine latent field and report the transported conditional mean')
     p.add_argument('--mean_change_reference', action='store_true',
                    help='Integrate individual departures from the training-fold mean power change')
+    p.add_argument('--case_context_flow', action='store_true',
+                   help='Integrate image and SIA residuals around a same-fold patient context')
     p.add_argument('--image_local_residual', action='store_true',
                    help='Add a preoperative-mask mean-free two-scale local CNN to conditional FNO velocity')
     p.add_argument('--sia_radial_contrast', action='store_true',
@@ -212,6 +214,10 @@ def get_args(argv=None):
 
 
 def check_args(a):
+    case_context_flow = getattr(a, 'case_context_flow', False)
+    if case_context_flow:
+        from case_context import check_case_context_args
+        check_case_context_args(a)
     if a.affine_function_flow and a.image_backbone != 'joint_function_flow':
         raise ValueError('Affine latent dynamics require the joint function flow backbone')
     if a.image_backbone == 'joint_function_flow' and (
@@ -410,7 +416,11 @@ def check_args(a):
     if a.image_backbone == 'fno_pyramid_control' and (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct'
             or a.eye_frame != 'native' or a.fno_layers != 4 or a.fusion_method != 'film'):
         raise ValueError('Pyramid control requires a four-layer native polar-direct FNO with clinical FiLM')
-    if a.image_backbone in ('axis_factorized_fno', 'cosine_operator', 'blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno', 'moment_routed_fno', 'aperture_fno', 'power_change_fno') and (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct'):
+    polar_operator = (a.image_backbone in ('axis_factorized_fno', 'cosine_operator', 'blur_unet',
+                       'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno',
+                       'moment_routed_fno', 'aperture_fno')
+                       or (a.image_backbone == 'power_change_fno' and not case_context_flow))
+    if polar_operator and (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct'):
         raise ValueError(f'{a.image_backbone} requires polar-direct FM-SIA')
     if a.image_backbone in ('fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno', 'moment_routed_fno', 'aperture_fno', 'power_change_fno') and (min(*a.fno_modes,a.fno_hidden_channels,a.fno_layers)<1
                                      or not math.isfinite(a.fno_domain_padding) or a.fno_domain_padding<0):
@@ -585,6 +595,9 @@ def build_model(args, stats=None):
     if args.model == 'fm_sia':
         if not stats or not stats.get('sia'):
             raise ValueError('FM-SIA requires saved/fitted training-fold SIA statistics')
+        if getattr(args, 'case_context_flow', False):
+            from model.case_context_flow import CaseContextFlow
+            return CaseContextFlow(encoder, unet, args, stats)
         if getattr(args, 'sia_prediction', 'flow') == 'polar_direct':
             from model.polar_sia import PolarSIAFlowMatching
             kept = getattr(args, 'clinical_keep_fields', None)
@@ -739,9 +752,8 @@ def build_model(args, stats=None):
                  sample_steps=args.sample_steps, ddim_eta=args.ddim_eta)
 
 
-def make_dataset(args, dataframe, labels, stats, training=False):
+def make_dataset(args, dataframe, labels, stats, training=False, references=None):
     clinical = stats.get('clinical')
-    references = None
     if training and getattr(args, 'preop_vector_source', False):
         from model.preop_vector_source import crossfit_references
         references = crossfit_references(dataframe[dataframe.label_index.isin(labels)], args.sia_columns)
@@ -778,7 +790,8 @@ def saved_config_value(config, key):
         return False
     if key == 'sia_radial_contrast' and key not in config:
         return False
-    if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow') and key not in config:
+    if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow',
+               'case_context_flow') and key not in config:
         return False
     if key == 'image_gradient_weight' and key not in config:
         return 0.
@@ -836,7 +849,9 @@ def forward_batch(model, batch, device, reconstruction_domain='valid'):
                          sia_magnitude=batch['sia_magnitude'].to(device))
         pre_info = {'pre_mask':batch['mask_pre'].to(device)} if getattr(model, 'uses_preoperative_mask', False) else {}
         if 'training_reference' in batch:
-            pre_info['training_reference'] = batch['training_reference'].to(device)
+            reference = batch['training_reference']
+            pre_info['training_reference'] = (reference if getattr(model, 'uses_case_context', False)
+                                              else reference.to(device))
         return model(pre, post, batch['sia_vector'].to(device), clinical=clinical, mask=mask, **pre_info)
     from model.fm import FlowMatching
     if isinstance(model, FlowMatching):
@@ -882,10 +897,15 @@ def train_one_epoch(model, loader, optimizer, device, ema=None, reconstruction_d
 
 
 @torch.no_grad()
-def sample_batch(model, batch, args, device):
+def sample_batch(model, batch, args, device, *, context_weights=None, reference_only=False):
     pre, clinical = batch['input'].to(device), batch['condition'].to(device)
+    context_diagnostic = context_weights is not None or reference_only
+    if context_diagnostic and not getattr(model, 'uses_case_context', False):
+        raise ValueError('Context diagnostics require the case-context flow')
     if isinstance(model, JointFlowMatching):
         pre_info = {'pre_mask':batch['mask_pre'].to(device)} if getattr(model, 'uses_preoperative_mask', False) else {}
+        if context_diagnostic:
+            pre_info.update(context_weights=context_weights, reference_only=reference_only)
         outputs = [model.sample(pre, clinical=clinical, noise=model.evaluation_source(
             batch['label'], args.eval_seed, m).to(pre), **pre_info) for m in range(args.eval_samples)]
         if model.sia_mode == 'scalar':
@@ -1133,7 +1153,10 @@ def fit_sia_stats(args, df, labels):
 
 
 def normalization_record(stats):
-    """Keep fitted POD weights in temporary checkpoints, with a verifiable fold receipt."""
+    """Record fold statistics without embedding large fitted arrays in JSON receipts."""
+    if 'case_context' in stats:
+        from case_context import case_context_record
+        return {**stats, 'case_context': case_context_record(stats['case_context'])}
     if 'function_flow' not in stats:
         return stats
     fit = stats['function_flow']
@@ -1214,12 +1237,25 @@ def run_fold(args, df, fold, device):
         if args.image_backbone == 'joint_function_flow':
             from model.joint_function_flow import fit_function_stats
             stats['function_flow'] = fit_function_stats(args, fold['train'], stats['image'])
+    training_support = None
+    if getattr(args, 'case_context_flow', False):
+        from case_context import case_context_record, fit_case_context
+        compiled, training_support = fit_case_context(args, df, fold['train'], stats['image'], stats['clinical'])
+        if ckpt and case_context_record(compiled) != case_context_record(stats['case_context']):
+            raise ValueError('Rebuilt context differs from the saved training fold')
+        if not ckpt:
+            stats['case_context'] = compiled
     json_save(folder/'normalization.json', normalization_record(stats))
     partitions = ('train','val') if args.validation_only else ('train','val','test')
-    datasets = {part: make_dataset(args, df, fold[part], stats, training=part=='train') for part in partitions}
+    datasets = {part: make_dataset(args, df, fold[part], stats, training=part == 'train',
+                                  references=training_support.references
+                                  if part == 'train' and training_support is not None else None)
+                for part in partitions}
     loaders = {part: make_loader(ds, args, device, shuffle=part=='train', generator=generator if part=='train' else None)
                for part,ds in datasets.items()}
     model = build_model(args, stats).to(device)
+    if training_support is not None:
+        model.training_support = training_support
     balancer = build_task_balancer(args, model, device)
     ema = EMA(model, args.ema_decay) if args.use_ema else None
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)

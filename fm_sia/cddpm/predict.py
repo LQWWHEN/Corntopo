@@ -32,7 +32,7 @@ def load_checkpoint(path, device='cpu', cpu_threads=2):
 
 @torch.no_grad()
 def predict_case(model, args, stats, device, pre_path, clinical_values, sample_id='case',
-                 samples=None, seed=None):
+                 samples=None, seed=None, context_mode='matched'):
     image = center_crop(np.load(pre_path, allow_pickle=False).astype(np.float32), args.image_size)
     mask = np.isfinite(image)
     if args.invalid_zero: mask &= image != 0
@@ -51,11 +51,23 @@ def predict_case(model, args, stats, device, pre_path, clinical_values, sample_i
     samples = args.eval_samples if samples is None else samples
     seed = args.eval_seed if seed is None else seed
     if samples < 1: raise ValueError('samples must be >=1')
+    if context_mode not in ('matched', 'uniform', 'reference_only'):
+        raise ValueError('Unknown case context mode')
+    uses_context = getattr(model, 'uses_case_context', False)
+    if context_mode != 'matched' and not uses_context:
+        raise ValueError('Context diagnostics require a case-context checkpoint')
+    if uses_context and samples != 1:
+        raise ValueError('Case-context prediction has a single deterministic trajectory')
     preds, qs, ss, raw_ss = [], [], [], []
     for m in range(samples if isinstance(model, JointFlowMatching) else 1):
         if isinstance(model, JointFlowMatching):
             pre_info = ({'pre_mask':torch.from_numpy(mask)[None,None].to(pre)}
                         if getattr(model, 'uses_preoperative_mask', False) else {})
+            if context_mode == 'uniform':
+                from case_context import N_KEYS
+                pre_info['context_weights'] = pre.new_full((1, N_KEYS), 1 / N_KEYS)
+            if context_mode == 'reference_only':
+                pre_info['reference_only'] = True
             out = model.sample(pre, clinical=clinical, noise=model.evaluation_source([sample_id], seed, m).to(pre), **pre_info)
             ss.append(out['sia'][0].item())
             if 'sia_vector' in out:
@@ -70,6 +82,8 @@ def predict_case(model, args, stats, device, pre_path, clinical_values, sample_i
     raw = np.where(mask, raw, np.nan)
     result = dict(sample_id=str(sample_id), model=args.model, clinical_columns=args.conditions,
                   input_map=args.input_maps, output_map=args.output_maps)
+    if uses_context:
+        result['context_mode'] = context_mode
     arrays = dict(post_prediction_raw=raw, pre_valid_mask=mask)
     if ss:
         s = np.asarray(ss)
@@ -101,11 +115,13 @@ def main():
     p.add_argument('--sample_id', default='case')
     p.add_argument('--samples', type=int, default=None)
     p.add_argument('--seed', type=int, default=None)
+    p.add_argument('--context_mode', choices=['matched', 'uniform', 'reference_only'], default='matched')
     p.add_argument('--device', default='cuda')
     p.add_argument('--output_dir', required=True)
     a=p.parse_args()
     model,args,stats,device=load_checkpoint(a.checkpoint,a.device)
-    result,arrays=predict_case(model,args,stats,device,a.pre,a.clinical,a.sample_id,a.samples,a.seed)
+    result,arrays=predict_case(model,args,stats,device,a.pre,a.clinical,a.sample_id,a.samples,a.seed,
+                               context_mode=a.context_mode)
     folder=Path(a.output_dir); folder.mkdir(parents=True,exist_ok=True)
     np.save(folder/'post_prediction_raw.npy',arrays['post_prediction_raw'])
     np.savez(folder/'prediction.npz',**arrays)
