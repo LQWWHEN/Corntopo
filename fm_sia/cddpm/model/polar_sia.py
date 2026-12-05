@@ -211,6 +211,33 @@ class PowerChangePolarSIA(PolarSIAFlowMatching):
     integrates_power_change = True
 
 
+class IndividualChangePolarSIA(PowerChangePolarSIA):
+    """Transport the individual residual around a fixed training-fold change map."""
+    uses_preoperative_mask = True
+
+    def __init__(self, *args, mean_change, **kwargs):
+        super().__init__(*args, **kwargs)
+        reference = torch.as_tensor(mean_change, dtype=torch.float32)
+        if reference.ndim != 2 or not torch.isfinite(reference).all():
+            raise ValueError('Expected a finite 2D training-fold mean change')
+        self.register_buffer('mean_change', reference, persistent=False)
+
+    def reference(self, pre, pre_mask):
+        if self.mean_change.shape != pre.shape[-2:] or pre_mask is None or pre_mask.shape != pre.shape:
+            raise ValueError('Input and preoperative mask must match the fitted reference grid')
+        return self.mean_change * pre_mask
+
+    def forward(self, pre, post, *args, pre_mask=None, **kwargs):
+        centered_post = post - self.reference(pre, pre_mask)
+        return super().forward(pre, centered_post, *args, pre_mask=pre_mask, **kwargs)
+
+    @torch.no_grad()
+    def sample(self, pre, *args, pre_mask=None, **kwargs):
+        output = super().sample(pre, *args, pre_mask=pre_mask, **kwargs)
+        output['pred'] = output['pred'] + self.reference(pre, pre_mask)
+        return output
+
+
 class MaskedImageConditionPolarSIA(PolarSIAFlowMatching):
     """Pass the preoperative mask to the image core during training and sampling."""
     uses_preoperative_mask = True

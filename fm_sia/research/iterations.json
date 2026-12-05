@@ -1539,6 +1539,23 @@
       "eligible_for_group_selection": false,
       "group_closed": true,
       "checkpoint_state": "cleaned"
+    },
+    {
+      "id": "066",
+      "parent": "046",
+      "parent_source_commit": "9ab688d6b4cf75cc7abb9c39115584db7039f3d9",
+      "proposal_id": "individual_image_change_flow",
+      "proposal": "ITERATION_066.md",
+      "config": "configs/iteration066.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "tuning_trial_limit": 5,
+      "tuning_trials_used": 0,
+      "status": "registered",
+      "test_evaluated": false
     }
   ],
   "artifact_policy": {
@@ -1721,26 +1738,26 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "completed_at_065",
-    "date": "2026-11-28",
+    "status": "resumed_at_066",
+    "date": "2026-12-06",
     "completed_through": "065",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
     "active_experiment_jobs": 0,
     "experiment_checkpoint_files": 0,
     "iteration021_started": true,
-    "resume_requires_user_request": true,
-    "stop_after": "065",
+    "resume_requires_user_request": false,
+    "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": null,
+    "next_new_proposal": "066",
     "checkpoint_file_count_status": "verified_zero",
     "temporary_checkpoint_trials": [],
     "latest_completed_trial": "065",
     "active_trial": null,
     "queued_trials": [],
     "waiting_for_group": null,
-    "last_authorized_new_iteration": "065",
+    "last_authorized_new_iteration": null,
     "final_report_model": "012"
   },
   "budget_policy_before_20261116": {
@@ -6594,8 +6611,8 @@
       "checkpoint_files": 0
     }
   ],
-  "campaign_status": "completed_at_065",
-  "latest_user_scope": "2026-11-27 用户更新：065 为最后一个新方案。完成截至 065 已适用的调参、组末冻结测试和清理后结束迭代。交付单一最终模型、MICCAI 风格论文初稿及必要的消融补充。论文和定量结果保留私有。",
+  "campaign_status": "resumed_at_066",
+  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。",
   "supplemental_010_050": {
     "status": "completed",
     "method": "SUPPLEMENTAL_010_050.md",

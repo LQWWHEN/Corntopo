@@ -78,6 +78,21 @@ def fit_image_stats(args, train_labels):
                 input_maps=args.input_maps, output_maps=args.output_maps)
 
 
+def fit_mean_power_change(args, train_labels, scale):
+    """Pixelwise paired mean in the same units as the fold-normalized images."""
+    shape = (args.image_size, args.image_size)
+    total = np.zeros(shape, dtype=np.float64)
+    count = np.zeros(shape, dtype=np.int64)
+    for label in train_labels:
+        pre, valid_pre = read_raw_map(args.data_root, 'FRONT', label, 'pre', args.image_size, args.invalid_zero)
+        post, valid_post = read_raw_map(args.data_root, 'FRONT', label, 'post', args.image_size, args.invalid_zero)
+        valid = valid_pre & valid_post
+        total[valid] += post[valid].astype(np.float64) - pre[valid]
+        count[valid] += 1
+    mean = total / (np.maximum(count, 1) * scale)
+    return mean.astype(np.float32).tolist()
+
+
 def validate_table(df, args):
     if 'label_index' not in df or df.label_index.isna().any() or df.label_index.duplicated().any():
         raise ValueError('label_index must be present, nonempty and unique')

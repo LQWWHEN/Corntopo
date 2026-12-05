@@ -103,6 +103,8 @@ def get_args(argv=None):
                    help='Axial direct FRONT velocity loss: normalized pixels or physical D / sia_ref')
     p.add_argument('--image_backbone', choices=['unet','fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno','half_turn_fno','moment_routed_fno', 'aperture_fno', 'power_change_fno'], default='unet',
                    help='Axial direct FM-SIA velocity network; historical models retain UNet')
+    p.add_argument('--mean_change_reference', action='store_true',
+                   help='Integrate individual departures from the training-fold mean power change')
     p.add_argument('--image_local_residual', action='store_true',
                    help='Add a preoperative-mask mean-free two-scale local CNN to conditional FNO velocity')
     p.add_argument('--sia_radial_contrast', action='store_true',
@@ -382,6 +384,9 @@ def check_args(a):
         raise ValueError('Early clinical FiLM requires the polar-direct conditional FNO')
     if a.image_backbone == 'power_change_fno' and a.eye_frame != 'native':
         raise ValueError('The power change state uses the native preoperative map')
+    if a.mean_change_reference and (a.image_backbone != 'power_change_fno' or a.augmentation != 'none'
+            or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_feature_fusion != 'lab'):
+        raise ValueError('Mean power change requires native unaugmented FRONT maps and the power-change FNO')
     if a.image_backbone == 'aperture_fno' and a.eye_frame != 'native':
         raise ValueError('Aperture FNO uses the preoperative mask in the native image frame')
     if a.image_backbone == 'moment_routed_fno' and (a.sia_feature_fusion != 'lab' or a.eye_frame != 'native'
@@ -584,6 +589,10 @@ def build_model(args, stats=None):
             if image_backbone == 'power_change_fno':
                 from model.polar_sia import PowerChangePolarSIA
                 polar_class = PowerChangePolarSIA
+                if getattr(args, 'mean_change_reference', False):
+                    from model.polar_sia import IndividualChangePolarSIA
+                    polar_class = IndividualChangePolarSIA
+                    coupling_args['mean_change'] = stats['image']['mean_change']
             if image_backbone == 'optical_mode_fno':
                 from model.optical_modes import OpticalModePolarSIA
                 polar_class = OpticalModePolarSIA
@@ -755,7 +764,7 @@ def saved_config_value(config, key):
         return False
     if key == 'sia_radial_contrast' and key not in config:
         return False
-    if key == 'image_local_residual' and key not in config:
+    if key in ('image_local_residual', 'mean_change_reference') and key not in config:
         return False
     if key == 'image_gradient_weight' and key not in config:
         return 0.
@@ -1174,6 +1183,9 @@ def run_fold(args, df, fold, device):
         stats = dict(image=fit_image_stats(args, fold['train']),
                      clinical=feature_stats(df, fold['train'], args.conditions),
                      sia=fit_sia_stats(args, df, fold['train']))
+        if getattr(args, 'mean_change_reference', False):
+            from dataloader import fit_mean_power_change
+            stats['image']['mean_change'] = fit_mean_power_change(args, fold['train'], stats['image']['scale'])
     json_save(folder/'normalization.json', stats)
     partitions = ('train','val') if args.validation_only else ('train','val','test')
     datasets = {part: make_dataset(args, df, fold[part], stats, training=part=='train') for part in partitions}
