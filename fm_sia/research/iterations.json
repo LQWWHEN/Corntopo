@@ -1578,6 +1578,23 @@
       "test_evaluated": false,
       "source_commit": "bfd5de187f792cbe4a381b68573554f459e63c04",
       "start_after_validation": "066"
+    },
+    {
+      "id": "068",
+      "parent": "067",
+      "parent_source_commit": "bfd5de187f792cbe4a381b68573554f459e63c04",
+      "proposal_id": "affine_joint_function_flow",
+      "proposal": "ITERATION_068.md",
+      "config": "configs/iteration068.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "tuning_trial_limit": 5,
+      "tuning_trials_used": 0,
+      "status": "preregistered",
+      "test_evaluated": false
     }
   ],
   "artifact_policy": {
@@ -1772,7 +1789,7 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "068",
+    "next_new_proposal": "069",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
       "066"

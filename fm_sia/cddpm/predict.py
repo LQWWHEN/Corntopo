@@ -56,7 +56,7 @@ def predict_case(model, args, stats, device, pre_path, clinical_values, sample_i
         if isinstance(model, JointFlowMatching):
             pre_info = ({'pre_mask':torch.from_numpy(mask)[None,None].to(pre)}
                         if getattr(model, 'uses_preoperative_mask', False) else {})
-            out = model.sample(pre, clinical=clinical, noise=fixed_sia_noise([sample_id], seed, m, model.state_dim).to(pre), **pre_info)
+            out = model.sample(pre, clinical=clinical, noise=model.evaluation_source([sample_id], seed, m).to(pre), **pre_info)
             ss.append(out['sia'][0].item())
             if 'sia_vector' in out:
                 qs.append(out['sia_vector'][0].cpu().numpy())

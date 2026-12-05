@@ -93,7 +93,10 @@ class JointFunctionFlow(JointFlowMatching):
             nn.Linear(2 * POOL_SIZE**2 + len(args.conditions), WIDTH), nn.SiLU(),
             nn.Linear(WIDTH, WIDTH), nn.SiLU(),
         )
-        self.velocity = nn.Sequential(
+        self.velocity = self.make_velocity()
+
+    def make_velocity(self):
+        return nn.Sequential(
             nn.Linear(WIDTH + self.state_dim + 3, WIDTH), nn.SiLU(),
             nn.Linear(WIDTH, WIDTH), nn.SiLU(), nn.Linear(WIDTH, self.state_dim),
         )
@@ -175,3 +178,30 @@ class JointFunctionFlow(JointFlowMatching):
             time = pre.new_full((len(pre),), index / steps)
             state = state + self.field(state, time, condition) / steps
         return self.decode_endpoint(state, pre, pre_mask)
+
+
+class AffineJointFunctionFlow(JointFunctionFlow):
+    """Propagate the conditional mean through affine image/SIA dynamics."""
+
+    def make_velocity(self):
+        # Image self-slopes, SIA-to-image, image-to-SIA, SIA self-matrix, bias.
+        output_size = RANK + 2 * RANK + 2 * RANK + 4 + self.state_dim
+        return nn.Sequential(
+            nn.Linear(WIDTH + 3, WIDTH), nn.SiLU(),
+            nn.Linear(WIDTH, WIDTH), nn.SiLU(), nn.Linear(WIDTH, output_size),
+        )
+
+    def evaluation_source(self, labels, seed, sample_index):
+        return torch.zeros(len(labels), self.state_dim)
+
+    def field(self, state, t, condition):
+        phase = t * (2 * torch.pi)
+        time_features = torch.stack((t, phase.sin(), phase.cos()), dim=1)
+        coefficients = self.velocity(torch.cat((condition, time_features), dim=1))
+        slopes, from_q, from_image, q_matrix, bias = coefficients.split(
+            (RANK, 2 * RANK, 2 * RANK, 4, self.state_dim), dim=1)
+        image, q = state.split((RANK, 2), dim=1)
+        image_velocity = slopes * image + (from_q.reshape(-1, RANK, 2) @ q.unsqueeze(-1)).squeeze(-1)
+        q_velocity = (from_image.reshape(-1, 2, RANK) @ image.unsqueeze(-1)
+                      + q_matrix.reshape(-1, 2, 2) @ q.unsqueeze(-1)).squeeze(-1)
+        return bias + torch.cat((image_velocity, q_velocity), dim=1)

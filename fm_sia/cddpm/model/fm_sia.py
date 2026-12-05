@@ -23,6 +23,9 @@ def fixed_sia_noise(labels, seed=42, sample_index=0, state_dim=2):
 
 
 class JointFlowMatching(nn.Module):
+    def evaluation_source(self, labels, seed, sample_index):
+        return fixed_sia_noise(labels, seed, sample_index, self.state_dim)
+
     def __init__(self, condition_encoder, unet, sia_mean, sia_std, sample_steps=100,
                  method="euler", lambda_vector=1.0, lambda_sia=0.1,
                  sia_ref=1.0, huber_delta=1.0, sia_mode="vector", lambda_scalar=1.0,

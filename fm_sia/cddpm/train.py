@@ -103,6 +103,8 @@ def get_args(argv=None):
                    help='Axial direct FRONT velocity loss: normalized pixels or physical D / sia_ref')
     p.add_argument('--image_backbone', choices=['unet','fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno','half_turn_fno','moment_routed_fno', 'aperture_fno', 'power_change_fno','joint_function_flow'], default='unet',
                    help='Axial direct FM-SIA velocity network; historical models retain UNet')
+    p.add_argument('--affine_function_flow', action='store_true',
+                   help='Fit an affine latent field and report the transported conditional mean')
     p.add_argument('--mean_change_reference', action='store_true',
                    help='Integrate individual departures from the training-fold mean power change')
     p.add_argument('--image_local_residual', action='store_true',
@@ -210,6 +212,8 @@ def get_args(argv=None):
 
 
 def check_args(a):
+    if a.affine_function_flow and a.image_backbone != 'joint_function_flow':
+        raise ValueError('Affine latent dynamics require the joint function flow backbone')
     if a.image_backbone == 'joint_function_flow' and (
             a.model != 'fm_sia' or a.sia_prediction != 'flow' or a.sia_mode != 'vector'
             or a.image_size != 128 or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT']
@@ -517,8 +521,9 @@ def resolve_device(name, cpu_threads=2):
 
 def build_model(args, stats=None):
     if getattr(args, 'image_backbone', None) == 'joint_function_flow':
-        from model.joint_function_flow import JointFunctionFlow
-        return JointFunctionFlow(args, stats)
+        from model.joint_function_flow import AffineJointFunctionFlow, JointFunctionFlow
+        flow = AffineJointFunctionFlow if getattr(args, 'affine_function_flow', False) else JointFunctionFlow
+        return flow(args, stats)
     if args.model in ('fno','uno'):
         from model.no import FourierNeuralOperator, UnetNeuralOperator
         if args.model == 'fno':
@@ -773,7 +778,7 @@ def saved_config_value(config, key):
         return False
     if key == 'sia_radial_contrast' and key not in config:
         return False
-    if key in ('image_local_residual', 'mean_change_reference') and key not in config:
+    if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow') and key not in config:
         return False
     if key == 'image_gradient_weight' and key not in config:
         return 0.
@@ -881,8 +886,8 @@ def sample_batch(model, batch, args, device):
     pre, clinical = batch['input'].to(device), batch['condition'].to(device)
     if isinstance(model, JointFlowMatching):
         pre_info = {'pre_mask':batch['mask_pre'].to(device)} if getattr(model, 'uses_preoperative_mask', False) else {}
-        outputs = [model.sample(pre, clinical=clinical, noise=fixed_sia_noise(
-            batch['label'], args.eval_seed, m, model.state_dim).to(pre), **pre_info) for m in range(args.eval_samples)]
+        outputs = [model.sample(pre, clinical=clinical, noise=model.evaluation_source(
+            batch['label'], args.eval_seed, m).to(pre), **pre_info) for m in range(args.eval_samples)]
         if model.sia_mode == 'scalar':
             s = torch.stack([o['sia'] for o in outputs])
             raw = torch.stack([o['sia_unclipped'] for o in outputs])
@@ -1042,7 +1047,8 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
             axis_reliability_scale=getattr(args, 'axis_reliability_scale', 0.),
             axis_protocol=dict(period_degrees=180, zero_epsilon_D=1e-8, stable_gt_threshold_D=.1,
                 undefined_prediction_penalty_degrees=90, vector_for_axis='mean predicted physical vector'),
-            SIA_point_estimator=('deterministic preoperative-velocity-coupled magnitude/phase vector head' if getattr(args, 'sia_velocity_coupling', False)
+            SIA_point_estimator=('norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
+                                 else 'deterministic preoperative-velocity-coupled magnitude/phase vector head' if getattr(args, 'sia_velocity_coupling', False)
                                  else 'deterministic preoperative-only magnitude/phase physical vector head' if getattr(args, 'sia_prediction', 'flow') == 'polar_direct'
                                  else 'deterministic preoperative-only spatial-moment vector head' if getattr(args, 'sia_prediction', 'flow') == 'axial_direct'
                                  else 'deterministic preoperative-only magnitude head' if getattr(args, 'sia_prediction', 'flow') == 'direct'
