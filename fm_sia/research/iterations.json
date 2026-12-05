@@ -20,7 +20,8 @@
       "RMSE",
       "MAE"
     ],
-    "report_model_lineage": true
+    "report_model_lineage": true,
+    "training_location": "project_remote_server_only"
   },
   "iterations": [
     {
@@ -1554,10 +1555,27 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "validation_running",
+      "status": "training_validation",
       "test_evaluated": false,
       "source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
       "source_audit": "PASS"
+    },
+    {
+      "id": "067",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "joint_pod_function_flow",
+      "proposal": "ITERATION_067.md",
+      "config": "configs/iteration067.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "tuning_trial_limit": 5,
+      "tuning_trials_used": 0,
+      "status": "preregistered",
+      "test_evaluated": false
     }
   ],
   "artifact_policy": {
@@ -1752,7 +1770,7 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "067",
+    "next_new_proposal": "068",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
       "066"
@@ -6616,7 +6634,7 @@
     }
   ],
   "campaign_status": "validation_running",
-  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。 增加经典与近期表格方法的 SIA 连续回归对照。",
+  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。 增加经典与近期表格方法的 SIA 连续回归对照。 2026-12-06 用户指定所有训练均在项目远程服务器进行，包括模型训练、超参数实验和训练性试跑。本地用于代码编辑、读取结果、复算指标和归档。",
   "supplemental_010_050": {
     "status": "completed",
     "method": "SUPPLEMENTAL_010_050.md",

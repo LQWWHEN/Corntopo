@@ -9,8 +9,8 @@ from model.fm_common import masked_mse, ode_step
 
 def fixed_sia_noise(labels, seed=42, sample_index=0, state_dim=2):
     """Stable per-label CPU RNG; invariant to batch order, size and device."""
-    if state_dim not in (1, 2, 3):
-        raise ValueError("SIA state_dim must be 1, 2 or 3")
+    if not isinstance(state_dim, int) or state_dim < 1:
+        raise ValueError("The flow state dimension must be a positive integer")
     values = []
     if torch.is_tensor(labels):
         labels = labels.detach().cpu().tolist()

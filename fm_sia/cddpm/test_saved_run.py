@@ -11,7 +11,7 @@ from pathlib import Path
 
 import torch
 from predict import load_checkpoint
-from train import (evaluate, json_save, load_dataframe, make_dataset, make_loader,
+from train import (evaluate, json_save, load_dataframe, make_dataset, make_loader, normalization_record,
                    write_summary, PIPELINE_VERSION)
 from dataloader import validate_table, validate_maps
 
@@ -64,7 +64,7 @@ def test_run(run_dir, output_dir, device='cuda'):
             epoch = best_epoch if name == 'best' else config['epochs']
             if (state['pipeline_version'] != PIPELINE_VERSION or state['config'] != config
                     or state['fold'] != fold or state['epoch']+1 != epoch
-                    or state['stats'] != read(folder/'normalization.json')):
+                    or normalization_record(state['stats']) != read(folder/'normalization.json')):
                 raise ValueError('Checkpoint configuration, fold, epoch or normalization differs')
             if read(folder/f'{name}_selection.json')['epoch'] != epoch:
                 raise ValueError('Checkpoint selection metadata differs')
@@ -95,7 +95,7 @@ def test_run(run_dir, output_dir, device='cuda'):
         timing = read(folder/'timing.json')
         timing['test_only_seconds'] = time.perf_counter()-fold_started
         json_save(dest/'timing.json',timing)
-        json_save(dest/'normalization.json',stats)
+        json_save(dest/'normalization.json',normalization_record(stats))
         results.append(dict(fold=number,sizes={p:len(fold[p]) for p in ('train','val','test')},
                             timing=timing,**measured))
         args.validation_only = False; args.save_dir = str(out)

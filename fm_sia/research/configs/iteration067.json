@@ -1,0 +1,17 @@
+{
+  "image_backbone": "joint_function_flow",
+  "sia_prediction": "flow",
+  "sia_mode": "vector",
+  "fusion_method": "concat",
+  "conditions": [
+    "pre_age_years",
+    "pre_GENERAL DATA_Cornea Front Astig",
+    "pre_GENERAL DATA_K Max (Front)",
+    "pre_GENERAL DATA_Pachy Min"
+  ],
+  "lambda_sia": 1.0,
+  "lambda_vector": 1.0,
+  "lambda_axis": 1.0,
+  "augmentation": "none",
+  "strict_determinism": true
+}

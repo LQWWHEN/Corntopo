@@ -101,7 +101,7 @@ def get_args(argv=None):
                    help='SIA feature readout in lab coordinates, the preoperative axis frame, with clinical-query spatial pooling, or with multiscale angular moments')
     p.add_argument('--image_loss_units', choices=['normalized','diopter'], default='normalized',
                    help='Axial direct FRONT velocity loss: normalized pixels or physical D / sia_ref')
-    p.add_argument('--image_backbone', choices=['unet','fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno','half_turn_fno','moment_routed_fno', 'aperture_fno', 'power_change_fno'], default='unet',
+    p.add_argument('--image_backbone', choices=['unet','fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno','half_turn_fno','moment_routed_fno', 'aperture_fno', 'power_change_fno','joint_function_flow'], default='unet',
                    help='Axial direct FM-SIA velocity network; historical models retain UNet')
     p.add_argument('--mean_change_reference', action='store_true',
                    help='Integrate individual departures from the training-fold mean power change')
@@ -210,6 +210,12 @@ def get_args(argv=None):
 
 
 def check_args(a):
+    if a.image_backbone == 'joint_function_flow' and (
+            a.model != 'fm_sia' or a.sia_prediction != 'flow' or a.sia_mode != 'vector'
+            or a.image_size != 128 or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT']
+            or a.augmentation != 'none' or a.eye_frame != 'native' or a.ode_solver != 'euler'
+            or a.reconstruction_domain != 'valid' or a.loss_balance != 'fixed' or a.fusion_method != 'concat'):
+        raise ValueError('Joint function flow requires native FRONT, vector SIA, concat conditioning and fixed Euler flow')
     kept = getattr(a, 'clinical_keep_fields', None)
     if kept is not None:
         if (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct' or a.image_backbone != 'fno'
@@ -510,6 +516,9 @@ def resolve_device(name, cpu_threads=2):
 
 
 def build_model(args, stats=None):
+    if getattr(args, 'image_backbone', None) == 'joint_function_flow':
+        from model.joint_function_flow import JointFunctionFlow
+        return JointFunctionFlow(args, stats)
     if args.model in ('fno','uno'):
         from model.no import FourierNeuralOperator, UnetNeuralOperator
         if args.model == 'fno':
@@ -1117,6 +1126,16 @@ def fit_sia_stats(args, df, labels):
     return stats
 
 
+def normalization_record(stats):
+    """Keep fitted POD weights in temporary checkpoints, with a verifiable fold receipt."""
+    if 'function_flow' not in stats:
+        return stats
+    fit = stats['function_flow']
+    digest = hashlib.sha256(json.dumps(fit, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+    return {**stats, 'function_flow': {'sha256': digest, 'rank': fit['rank'],
+                                      'training_energy_fraction': fit['training_energy_fraction']}}
+
+
 def verify_frozen_validation(reference, number, args, stats, history):
     """Compare a frozen rerun before any test batch is evaluated in this fold."""
     reference = Path(reference)
@@ -1127,7 +1146,7 @@ def verify_frozen_validation(reference, number, args, stats, history):
     if changed:
         raise ValueError(f'Frozen rerun configuration differs: {changed}')
     folder = reference/f'fold_{number:02d}'
-    if json.loads((folder/'normalization.json').read_text(encoding='utf-8')) != stats:
+    if json.loads((folder/'normalization.json').read_text(encoding='utf-8')) != normalization_record(stats):
         raise ValueError('Frozen rerun normalization differs')
     expected = json.loads((folder/'history.json').read_text(encoding='utf-8'))
     expected = [(row['epoch'],row['validation']) for row in expected if 'validation' in row]
@@ -1186,7 +1205,10 @@ def run_fold(args, df, fold, device):
         if getattr(args, 'mean_change_reference', False):
             from dataloader import fit_mean_power_change
             stats['image']['mean_change'] = fit_mean_power_change(args, fold['train'], stats['image']['scale'])
-    json_save(folder/'normalization.json', stats)
+        if args.image_backbone == 'joint_function_flow':
+            from model.joint_function_flow import fit_function_stats
+            stats['function_flow'] = fit_function_stats(args, fold['train'], stats['image'])
+    json_save(folder/'normalization.json', normalization_record(stats))
     partitions = ('train','val') if args.validation_only else ('train','val','test')
     datasets = {part: make_dataset(args, df, fold[part], stats, training=part=='train') for part in partitions}
     loaders = {part: make_loader(ds, args, device, shuffle=part=='train', generator=generator if part=='train' else None)
