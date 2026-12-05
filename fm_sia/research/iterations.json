@@ -1584,11 +1584,17 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "test_evaluated": false,
       "source_commit": "bfd5de187f792cbe4a381b68573554f459e63c04",
       "start_after_validation": "066",
-      "test_reporting_required": true
+      "test_reporting_required": true,
+      "audit": "PASS",
+      "validation_gate_passed": false,
+      "near_eligible": false,
+      "eligible_for_group_selection": false,
+      "group_closed": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "068",
@@ -1604,7 +1610,7 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "test_evaluated": false,
       "test_reporting_required": true,
       "source_commit": "57ba37ef27bc1d1b31695a0e439ec586325a3c29",
@@ -1850,12 +1856,12 @@
     "next_new_proposal": "070",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
-      "067"
+      "067",
+      "068"
     ],
-    "latest_completed_trial": "066",
-    "active_trial": "067",
+    "latest_completed_trial": "067",
+    "active_trial": "068",
     "queued_trials": [
-      "068",
       "069",
       "070"
     ],
