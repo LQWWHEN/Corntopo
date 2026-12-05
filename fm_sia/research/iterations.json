@@ -1611,12 +1611,19 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "training_validation",
-      "test_evaluated": false,
+      "status": "completed_test_once",
+      "test_evaluated": true,
       "test_reporting_required": true,
       "source_commit": "57ba37ef27bc1d1b31695a0e439ec586325a3c29",
       "start_after_validation": "067",
-      "start_after_group_test": "066"
+      "start_after_group_test": "066",
+      "audit": "PASS",
+      "validation_gate_passed": false,
+      "near_eligible": false,
+      "eligible_for_group_selection": false,
+      "group_closed": true,
+      "checkpoint_state": "cleaned",
+      "checkpoint_files": 0
     },
     {
       "id": "069",
@@ -1844,10 +1851,10 @@
   "campaign_state": {
     "status": "validation_running",
     "date": "2026-12-06",
-    "completed_through": "067",
+    "completed_through": "068",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
-    "active_experiment_jobs": 1,
+    "active_experiment_jobs": 0,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -1856,18 +1863,17 @@
     "iteration022_started": true,
     "next_new_proposal": "070",
     "checkpoint_file_count_status": "temporary_during_validation",
-    "temporary_checkpoint_trials": [
-      "068"
-    ],
-    "latest_completed_trial": "067",
-    "active_trial": "068",
+    "temporary_checkpoint_trials": [],
+    "latest_completed_trial": "068",
+    "active_trial": null,
     "queued_trials": [
       "069",
       "070"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
-    "final_report_model": "012"
+    "final_report_model": "012",
+    "waiting_for_historical_reproduction": "046"
   },
   "budget_policy_before_20261116": {
     "scope": "concrete_improvement_proposal",
@@ -2892,6 +2898,18 @@
       "hyperparameter_trials_used": 0,
       "test_members": [
         "067"
+      ]
+    },
+    "tuning_from_068": {
+      "parent_id": "068",
+      "status": "completed",
+      "group_closed": true,
+      "selected_id": null,
+      "test_evaluated": true,
+      "checkpoint_files": 0,
+      "hyperparameter_trials_used": 0,
+      "test_members": [
+        "068"
       ]
     }
   },
