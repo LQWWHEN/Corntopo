@@ -42,6 +42,12 @@ python fm_sia/research/detail_metrics/score_saved_validation.py --partition test
 
 [光学评分入口](score_optical_change.py) 在设备顶点周围直径 3 mm 的共同有效圆盘上，读取功率变化的二周期系数，并换算为平轴全柱镜双角向量。每折用训练配对拟合一个复增益，再用同一增益比较两套冻结归档。报告预测光学变化的误差、相对平均变化的技能、稳定光学轴位覆盖及临床向量误差分解。分区由 `--partition` 指定；`--run` 和可选的 `--comparison-run` 分别指向对应的训练验证归档或冻结测试归档。[070 方案](../ITERATION_070.md)
 
+## 跨模型比较
+
+[跨模型评分程序](score_model_panel.py) 在同一患者划分上比较原八个基线、012、066、067，以及术前保持、训练平均术后图和术前图加平均变化三个固定对照。每个模型都从原验证选重对应的功率归档读取。三折缺少原始图时，记录缺项并保留可查的历史常规指标。运行 `score_model_panel.py --runs archives.json --dataset DATASET --partition validation`；冻结测试归档使用 `--partition test`。私有清单按模型名称列出 `validation` 与 `test` 两个目录，路径相对清单文件解析。
+
+报告同时给出相对平均变化的平方误差改善率、高通 RMSE 和扣除共享术前形态后的配对正确率，以及这些指标与 PSNR、SSIM 的方法间秩相关。模型可在局部形态匹配上得分，同时对功率变化幅度预测过大。这三种指标分别保留在结果中。
+
 ## 历史方案查重
 
 013 使用训练时分环低阶角向监督，019 使用有效邻边速度梯度目标，046 积分相对于术前的全部变化。此处的配对指标和失真对照用于评价输出端图像，新实验的结构和训练目标由对应迭代登记。[013](../ITERATION_013.md) · [019](../ITERATION_019.md) · [046](../ITERATION_046.md)
