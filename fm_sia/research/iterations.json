@@ -1632,6 +1632,24 @@
       "source_audit": "PASS",
       "start_after_group_test": "068",
       "start_after_historical_reproduction": "046"
+    },
+    {
+      "id": "070",
+      "parent": "068",
+      "parent_source_commit": "57ba37ef27bc1d1b31695a0e439ec586325a3c29",
+      "proposal_id": "preoperative_supervised_function_basis",
+      "proposal": "ITERATION_070.md",
+      "config": "configs/iteration070.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "tuning_trial_limit": 5,
+      "tuning_trials_used": 0,
+      "status": "preregistered",
+      "test_evaluated": false,
+      "test_reporting_required": true
     }
   ],
   "artifact_policy": {

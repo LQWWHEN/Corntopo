@@ -105,6 +105,8 @@ def get_args(argv=None):
                    help='Axial direct FM-SIA velocity network; historical models retain UNet')
     p.add_argument('--affine_function_flow', action='store_true',
                    help='Fit an affine latent field and report the transported conditional mean')
+    p.add_argument('--supervised_function_basis', action='store_true',
+                   help='Fit image directions explained by the preoperative features using ridge')
     p.add_argument('--mean_change_reference', action='store_true',
                    help='Integrate individual departures from the training-fold mean power change')
     p.add_argument('--case_context_flow', action='store_true',
@@ -220,6 +222,8 @@ def check_args(a):
         check_case_context_args(a)
     if a.affine_function_flow and a.image_backbone != 'joint_function_flow':
         raise ValueError('Affine latent dynamics require the joint function flow backbone')
+    if getattr(a, 'supervised_function_basis', False) and not a.affine_function_flow:
+        raise ValueError('The supervised function basis requires the affine joint function flow')
     if a.image_backbone == 'joint_function_flow' and (
             a.model != 'fm_sia' or a.sia_prediction != 'flow' or a.sia_mode != 'vector'
             or a.image_size != 128 or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT']
@@ -790,7 +794,7 @@ def saved_config_value(config, key):
         return False
     if key == 'sia_radial_contrast' and key not in config:
         return False
-    if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow',
+    if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow', 'supervised_function_basis',
                'case_context_flow') and key not in config:
         return False
     if key == 'image_gradient_weight' and key not in config:
@@ -1161,8 +1165,11 @@ def normalization_record(stats):
         return stats
     fit = stats['function_flow']
     digest = hashlib.sha256(json.dumps(fit, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
-    return {**stats, 'function_flow': {'sha256': digest, 'rank': fit['rank'],
-                                      'training_energy_fraction': fit['training_energy_fraction']}}
+    record = {'sha256': digest, 'rank': fit['rank'], 'training_energy_fraction': fit['training_energy_fraction']}
+    for key in ('basis_kind', 'supervised_ridge_per_case', 'supervised_ridge_penalty', 'supervised_singular_values'):
+        if key in fit:
+            record[key] = fit[key]
+    return {**stats, 'function_flow': record}
 
 
 def verify_frozen_validation(reference, number, args, stats, history):
@@ -1236,7 +1243,8 @@ def run_fold(args, df, fold, device):
             stats['image']['mean_change'] = fit_mean_power_change(args, fold['train'], stats['image']['scale'])
         if args.image_backbone == 'joint_function_flow':
             from model.joint_function_flow import fit_function_stats
-            stats['function_flow'] = fit_function_stats(args, fold['train'], stats['image'])
+            stats['function_flow'] = fit_function_stats(args, fold['train'], stats['image'],
+                                                        dataframe=df, clinical_stats=stats['clinical'])
     training_support = None
     if getattr(args, 'case_context_flow', False):
         from case_context import case_context_record, fit_case_context
