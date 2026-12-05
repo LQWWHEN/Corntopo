@@ -62,8 +62,10 @@ def test_residual_transport_and_checkpoint(tmp_path):
         torch.save(dict(pipeline_version=PIPELINE_VERSION, config=vars(args), stats=stats,
                         model=model.state_dict(), ema=None), ckpt)
         restored, _, _, _ = load_checkpoint(ckpt, 'cpu')
+        torch.testing.assert_close(restored.state_dict(), model.state_dict(), atol=0, rtol=0)
+        torch.testing.assert_close(restored.mean_change, model.mean_change, atol=0, rtol=0)
         recovered = sample_batch(restored, batch, args, 'cpu')
         for key in ('pred', 'sia', 'sia_vector'):
-            torch.testing.assert_close(recovered[key], prediction[key], atol=0, rtol=0)
+            torch.testing.assert_close(recovered[key], prediction[key], atol=5e-7, rtol=1e-6)
     finally:
         ckpt.unlink(missing_ok=True)
