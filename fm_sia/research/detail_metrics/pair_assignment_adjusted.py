@@ -114,7 +114,7 @@ def load_fold(run, fold, args, partition):
 
 def fold_data(models, fold, partition):
     measurements = {name:load_fold(run,fold,args,partition) for name,(run,args) in models.items()}
-    _, pre, post, valid, _ = measurements[MODELS[0]]
+    _, pre, post, valid, _ = next(iter(measurements.values()))
     for entry in measurements.values():
         for values, reference in zip(entry[1:4], (pre,post,valid), strict=True):
             if not np.array_equal(values, reference, equal_nan=True):
@@ -125,6 +125,7 @@ def fold_data(models, fold, partition):
 
 def fold_pairs(fold, label_key, group, table, arrays):
     prediction, pre, post, valid, evidence = arrays
+    methods = (*prediction, *CONTROLS)
     labels = sorted(fold[label_key])
     patient = [group[label] for label in labels]
     eyes = table.loc[labels,'pre_PATIENT_Eye'].str.strip().str.upper().to_numpy()
@@ -155,7 +156,7 @@ def fold_pairs(fold, label_key, group, table, arrays):
         fixed = orthogonal_shape(-z,nuisance)
         zero = orthogonal_shape(np.zeros_like(z),nuisance)
         fixed_unadjusted.append(float(np.mean((-z+z.mean())*centered)))
-        residuals = [orthogonal_shape(prediction[name][i,mask]-prediction[name][j,mask]-z,nuisance) for name in MODELS]
+        residuals = [orthogonal_shape(values[i,mask]-values[j,mask]-z,nuisance) for values in prediction.values()]
         residuals.extend((fixed,zero,.5*observed,observed,1.5*observed))
         statistics.append([pair_values(residual,observed) for residual in residuals])
         members.append((patient[i],patient[j]))
@@ -165,11 +166,11 @@ def fold_pairs(fold, label_key, group, table, arrays):
     stats = np.asarray(statistics)
     accuracies = pair_accuracies(stats[:,:,0])
     for name in ('fixed_post','fixed_mean_change'):
-        if not np.all(accuracies[:,METHODS.index(name)] == .5):
+        if not np.all(accuracies[:,methods.index(name)] == .5):
             raise ValueError('The shared preoperative signal was not annihilated')
-    half, truth, onehalf = [accuracies[:,METHODS.index(name)] for name in CONTROLS[2:]]
+    half, truth, onehalf = [accuracies[:,methods.index(name)] for name in CONTROLS[2:]]
     # Only numerically ambiguous pairs around the predeclared threshold can vary by scale.
-    truth_margin = stats[:,METHODS.index('oracle'),0]
+    truth_margin = stats[:,methods.index('oracle'),0]
     stable = (truth_margin <= (TIE_ATOL/1.5)) | (truth_margin > (TIE_ATOL/.5))
     if not (np.array_equal(half[stable],truth[stable]) and np.array_equal(onehalf[stable],truth[stable])):
         raise ValueError('Oracle scaling unexpectedly changed directional assignment')
@@ -182,7 +183,7 @@ def fold_pairs(fold, label_key, group, table, arrays):
     return np.asarray(members), stats, diag, evidence
 
 
-def summarize(pairs, folds):
+def summarize(pairs, folds, methods=METHODS):
     patient_ids = sorted({int(patient) for members,*_ in pairs for patient in members.ravel()})
     index = {item:i for i,item in enumerate(patient_ids)}
     draws = np.random.default_rng(BOOTSTRAP_SEED).multinomial(
@@ -194,11 +195,11 @@ def summarize(pairs, folds):
         total = weights.sum(axis=1)
         valid = total > 0
         wins = pair_accuracies(margins[:,:,0])
-        bootstrap = np.full((BOOTSTRAP_DRAWS,len(METHODS),2),np.nan)
+        bootstrap = np.full((BOOTSTRAP_DRAWS,len(methods),2),np.nan)
         bootstrap[valid,:,0] = (weights[valid] @ wins) / total[valid,None]
         bootstrap[valid,:,1] = (weights[valid] @ margins[:,:,0]) / total[valid,None]
         fold_scores = {}
-        for j,name in enumerate(METHODS):
+        for j,name in enumerate(methods):
             fold_scores[name] = dict(accuracy=float(wins[:,j].mean()), ties=int(np.count_nonzero(wins[:,j]==.5)),
                                     mean_margin_D2=float(margins[:,j,0].mean()),
                                     pair_shape_RMSE_D=float(np.sqrt(margins[:,j,1].mean())))
@@ -209,7 +210,7 @@ def summarize(pairs, folds):
     if not valid.any():
         raise ValueError('No complete cluster-bootstrap draw')
     aggregate = {}
-    for j,name in enumerate(METHODS):
+    for j,name in enumerate(methods):
         source = [row['methods'][name] for row in metrics]
         aggregate[name] = {key:dict(mean=float(np.mean([record[key] for record in source])),
                                     sd=float(np.std([record[key] for record in source])))
@@ -220,37 +221,41 @@ def summarize(pairs, folds):
                 valid_bootstrap_draws=int(valid.sum()), bootstrap_draws=BOOTSTRAP_DRAWS, bootstrap_seed=BOOTSTRAP_SEED)
 
 
-def evaluate(root, partition, split_file, data_root):
+def evaluate(root, partition, split_file, data_root, run=None):
+    if (root is None) == (run is None):
+        raise ValueError('Pass either a single saved run or the frozen four-model directory')
     check_projection()
     models, reference_folds = {}, None
-    for name in MODELS:
-        run = path_for_model(root,name,partition)
-        cfg,args,folds,hashes = load_inputs(split_file,data_root,run)
+    runs = {'model':run} if run is not None else {name:path_for_model(root,name,partition) for name in MODELS}
+    for name,run_path in runs.items():
+        cfg,args,folds,hashes = load_inputs(split_file,data_root,run_path)
         if cfg['k_folds'] != 3 or cfg['image_size'] != 128:
             raise ValueError('Expected the native image grid and three frozen folds')
         if reference_folds is not None and folds != reference_folds:
             raise ValueError('Model split differs from reference')
         reference_folds = folds
-        models[name] = run,args
+        models[name] = run_path,args
     frame = pd.read_excel(data_root/'paired_dataset.xlsx')
     _, patients,_ = _labels_and_groups(frame)
     table = frame.set_index('label_index',verify_integrity=True)
     key = PARTITIONS[partition][0]
     evidence = [fold_pairs(fold,key,patients,table,fold_data(models,fold,partition)) for fold in reference_folds]
     return dict(audit='PASS', partition=partition, method_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                **hashes, **summarize(evidence,reference_folds))
+                **hashes, **summarize(evidence,reference_folds,(*models,*CONTROLS)))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--iterations-root', type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--iterations-root', dest='root', type=Path, help='Root of the frozen four archived model runs')
+    source.add_argument('--run', type=Path, help='Single saved train or test run. Results use the model key.')
     parser.add_argument('--partition', choices=PARTITIONS, required=True)
     parser.add_argument('--split-file', type=Path, required=True)
     parser.add_argument('--data-root', type=Path, required=True)
     args = parser.parse_args()
     torch.set_num_threads(1)
     with threadpool_limits(limits=1):
-        print(json.dumps(evaluate(args.iterations_root,args.partition,args.split_file,args.data_root),indent=2,allow_nan=False))
+        print(json.dumps(evaluate(**vars(args)),indent=2,allow_nan=False))
 
 
 if __name__ == '__main__':
