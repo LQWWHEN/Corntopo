@@ -1574,8 +1574,10 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "preregistered",
-      "test_evaluated": false
+      "status": "queued_for_validation",
+      "test_evaluated": false,
+      "source_commit": "bfd5de187f792cbe4a381b68573554f459e63c04",
+      "start_after_validation": "066"
     }
   ],
   "artifact_policy": {
@@ -1777,7 +1779,9 @@
     ],
     "latest_completed_trial": "065",
     "active_trial": "066",
-    "queued_trials": [],
+    "queued_trials": [
+      "067"
+    ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
     "final_report_model": "012"
@@ -6709,5 +6713,11 @@
       "all": "012",
       "empty": "paper_ablation_012/constant_clinical"
     }
+  },
+  "post065_controls": {
+    "validation_metrics": "detail_metrics/README.md",
+    "individual_regression": "individual_controls/validate_residual.py",
+    "translation": "translation_controls/evaluate.py",
+    "sia_regression": "sia_regression/validate_tabular.py"
   }
 }

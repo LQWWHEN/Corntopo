@@ -18,6 +18,16 @@
 
 `paired_statistics` 接收单眼的预测、真实术后、本人术前、训练折平均变化和布尔共同有效掩膜，图像输入单位为屈光度。`summarize_statistics` 汇总同一折的统计量。正式重复比较可同时报告折间方向及按患者整簇抽样的成对差值区间。每个病例应始终使用本人术前图生成参照。
 
+### 从保存的验证结果复算
+
+从仓库根目录运行，标准输出为折级 JSON，可重定向到私有结果目录。
+
+```text
+python fm_sia/research/detail_metrics/score_saved_validation.py --split-file PATH_TO_FROZEN_SPLIT --data-root PATH_TO_DATASET --run PATH_TO_SAVED_RUN
+```
+
+数据根目录包含 `paired_dataset.xlsx` 和 `raw/FRONT`。单通道 FRONT 归档根目录包含 `config.json`，各配置折包含 `normalization.json`、`validation_results/best.json` 及 `validation_results/best/` 中的 `predictions.csv` 和原始功率 `.npy`。工具校验患者划分、验证标签和索引，再用原始功率图复核归档四项验证指标。折内训练模板以训练时所用的 float32 归一化格式重建。若归档保存了模型参照，则逐元素校验一致。结果包含各折参照 SSE 与预测 SSE，单位均为 D²，以及折等权均值和总体标准差。计算在 CPU 完成，所需输入为原始数据和已保存图像预测。
+
 ## 指标压力测试
 
 - 对 `Y−P−M` 施加 1、2、4 像素的掩膜归一化高斯模糊，重新加回 `P+M`。对同一残差作 0.5 倍与 1.5 倍幅度变换，观察空间方向与振幅的分离。

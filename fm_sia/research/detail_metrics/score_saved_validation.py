@@ -1,0 +1,140 @@
+"""Score validation-selected FRONT arrays against a training-fold reference."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'cddpm'))
+from dataloader import fit_mean_power_change, read_raw_map
+from metrics import MetricAccumulator
+from paired_metrics import paired_statistics, summarize_statistics
+from patient_cv import _labels_and_groups, _validate_splits
+
+
+IMAGE_KEYS = ('PSNR', 'SSIM', 'RMSE', 'MAE')
+
+
+def read_json(path):
+    return json.loads(path.read_bytes())
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load_inputs(split_file, data_root, run):
+    config = read_json(run / 'config.json')
+    if config.get('input_maps') != ['FRONT'] or config.get('output_maps') != ['FRONT']:
+        raise ValueError('Expected a single-channel FRONT run')
+    excel = data_root / 'paired_dataset.xlsx'
+    hashes = dict(excel_sha256=digest(excel), split_sha256=digest(split_file))
+    for key, actual in hashes.items():
+        if key in config and config[key] != actual:
+            raise ValueError(f'Input {key} does not match the saved run')
+    labels, groups, fingerprint = _labels_and_groups(pd.read_excel(excel))
+    splits = read_json(split_file)
+    _validate_splits(splits, labels, groups, fingerprint, config['seed'], splits['n_splits'])
+    count = config['k_folds']
+    if not 1 <= count <= len(splits['folds']):
+        raise ValueError('Saved run fold count is outside the frozen split')
+    args = SimpleNamespace(data_root=data_root, image_size=config['image_size'],
+                           invalid_zero=config['invalid_zero'])
+    return config, args, splits['folds'][:count], hashes
+
+
+def training_reference(normalization, train_labels, args, expects_saved=False):
+    """Reconstruct the model's normalized float32 template, then return diopters."""
+    scale = normalization['scale']
+    if not np.isfinite(scale) or scale <= 0:
+        raise ValueError('Invalid saved training image scale')
+    rebuilt = np.asarray(fit_mean_power_change(args, train_labels, scale), dtype=np.float32)
+    saved = normalization.get('mean_change')
+    if saved is None and expects_saved:
+        raise ValueError('Saved normalization is missing the configured mean change reference')
+    if saved is not None:
+        saved = np.asarray(saved, dtype=np.float32)
+        if not np.array_equal(saved, rebuilt):
+            raise ValueError('Saved mean change map does not match the frozen training-fold reconstruction')
+    return rebuilt.astype(np.float64) * scale, saved is not None
+
+
+def pairs_for_fold(folder, fold, args):
+    """Yield each predicted image and its exact frozen validation pair."""
+    rows = pd.read_csv(folder / 'predictions.csv')
+    if rows['label_index'].duplicated().any() or set(rows['label_index']) != set(fold['val']):
+        raise ValueError(f'Fold {fold["fold"]} prediction labels do not match frozen validation labels')
+    indices = rows['sample_index']
+    if not pd.api.types.is_integer_dtype(indices) or indices.duplicated().any() or (indices < 0).any():
+        raise ValueError(f'Fold {fold["fold"]} requires unique nonnegative integer sample indices')
+    for label, sample in rows[['label_index', 'sample_index']].sort_values('label_index').itertuples(index=False, name=None):
+        pre, pre_valid = read_raw_map(args.data_root, 'FRONT', label, 'pre', args.image_size, args.invalid_zero)
+        post, post_valid = read_raw_map(args.data_root, 'FRONT', label, 'post', args.image_size, args.invalid_zero)
+        pred = np.load(folder / f'{sample:06d}_pred_raw.npy', allow_pickle=False).squeeze()
+        if pred.shape != pre.shape:
+            raise ValueError(f'Fold {fold["fold"]} raw prediction is not an aligned FRONT image')
+        yield pred, pre, post, pre_valid, post_valid
+
+
+def normalized_tensor(image, valid, normalization):
+    value = np.where(valid, (image - normalization['minimum']) / normalization['scale'], 0)
+    return torch.from_numpy(value.astype(np.float32))[None, None]
+
+
+def score_fold(run, fold, args, expects_saved):
+    base = run / f'fold_{fold["fold"]:02d}'
+    validation = base / 'validation_results'
+    archive = read_json(validation / 'best.json')
+    normalization = read_json(base / 'normalization.json')['image']
+    reference, matched = training_reference(normalization, fold['train'], args, expects_saved)
+    accumulator = MetricAccumulator()
+    scores = []
+    for pred, pre, post, pre_valid, post_valid in pairs_for_fold(validation / 'best', fold, args):
+        valid = pre_valid & post_valid
+        scores.append(paired_statistics(pred, post, pre, reference, valid))
+        accumulator.update(normalized_tensor(pred, pre_valid, normalization),
+                           normalized_tensor(post, post_valid, normalization),
+                           torch.from_numpy(valid)[None, None])
+    standard = accumulator.compute()
+    for key in IMAGE_KEYS:
+        if not np.isclose(standard[key], archive[key], rtol=3e-6, atol=1e-7):
+            raise ValueError(f'Fold {fold["fold"]} recomputed {key} does not match its archived validation metric')
+    metrics = summarize_statistics(scores)
+    metrics.update({key: standard[key] for key in IMAGE_KEYS})
+    metrics.update(reference_sse_D2=sum(row['residual_target_ss'] for row in scores),
+                   prediction_sse_D2=sum(row['error_ss'] for row in scores))
+    return dict(fold=fold['fold'], train_n=len(fold['train']), validation_n=len(scores),
+                valid_pixels=accumulator.pixels, saved_reference_verified=matched, metrics=metrics)
+
+
+def evaluate(split_file, data_root, run):
+    config, args, folds, hashes = load_inputs(split_file, data_root, run)
+    reports = [score_fold(run, fold, args, config.get('mean_change_reference', False)) for fold in folds]
+    aggregate = {}
+    for key in reports[0]['metrics']:
+        values = [row['metrics'][key] for row in reports if row['metrics'][key] is not None]
+        if len(values) == len(reports):
+            aggregate[key] = dict(mean=float(np.mean(values)), sd=float(np.std(values)))
+        else:
+            aggregate[key] = dict(mean=None, sd=None)
+    return dict(partition='validation', highpass_sigma_px=2.0, folds=reports, aggregates=aggregate, **hashes)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--split-file', type=Path, required=True)
+    parser.add_argument('--data-root', type=Path, required=True)
+    parser.add_argument('--run', type=Path, required=True)
+    args = parser.parse_args()
+    torch.set_num_threads(1)
+    print(json.dumps(evaluate(args.split_file, args.data_root, args.run), allow_nan=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()
