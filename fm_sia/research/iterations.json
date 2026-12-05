@@ -1554,8 +1554,10 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "registered",
-      "test_evaluated": false
+      "status": "validation_running",
+      "test_evaluated": false,
+      "source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
@@ -1738,23 +1740,25 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "resumed_at_066",
+    "status": "validation_running",
     "date": "2026-12-06",
     "completed_through": "065",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
-    "active_experiment_jobs": 0,
-    "experiment_checkpoint_files": 0,
+    "active_experiment_jobs": 1,
+    "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "066",
-    "checkpoint_file_count_status": "verified_zero",
-    "temporary_checkpoint_trials": [],
+    "next_new_proposal": "067",
+    "checkpoint_file_count_status": "temporary_during_validation",
+    "temporary_checkpoint_trials": [
+      "066"
+    ],
     "latest_completed_trial": "065",
-    "active_trial": null,
+    "active_trial": "066",
     "queued_trials": [],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
@@ -6611,8 +6615,8 @@
       "checkpoint_files": 0
     }
   ],
-  "campaign_status": "resumed_at_066",
-  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。",
+  "campaign_status": "validation_running",
+  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。 增加经典与近期表格方法的 SIA 连续回归对照。",
   "supplemental_010_050": {
     "status": "completed",
     "method": "SUPPLEMENTAL_010_050.md",
