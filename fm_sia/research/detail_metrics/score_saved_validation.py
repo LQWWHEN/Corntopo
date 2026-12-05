@@ -1,4 +1,4 @@
-"""Score validation-selected FRONT arrays against a training-fold reference."""
+"""Score saved FRONT arrays against a training-fold reference."""
 
 import argparse
 import hashlib
@@ -19,6 +19,7 @@ from patient_cv import _labels_and_groups, _validate_splits
 
 
 IMAGE_KEYS = ('PSNR', 'SSIM', 'RMSE', 'MAE')
+PARTITIONS = {'validation': ('val', 'validation_results'), 'test': ('test', 'test_results')}
 
 
 def read_json(path):
@@ -30,13 +31,14 @@ def digest(path):
 
 
 def load_inputs(split_file, data_root, run):
-    config = read_json(run / 'config.json')
+    config_path = run / 'config.json'
+    config = read_json(config_path) if config_path.is_file() else read_json(run / 'cv_summary.json')['config']
     if config.get('input_maps') != ['FRONT'] or config.get('output_maps') != ['FRONT']:
         raise ValueError('Expected a single-channel FRONT run')
     excel = data_root / 'paired_dataset.xlsx'
     hashes = dict(excel_sha256=digest(excel), split_sha256=digest(split_file))
     for key, actual in hashes.items():
-        if key in config and config[key] != actual:
+        if config.get(key) is not None and config[key] != actual:
             raise ValueError(f'Input {key} does not match the saved run')
     labels, groups, fingerprint = _labels_and_groups(pd.read_excel(excel))
     splits = read_json(split_file)
@@ -65,11 +67,12 @@ def training_reference(normalization, train_labels, args, expects_saved=False):
     return rebuilt.astype(np.float64) * scale, saved is not None
 
 
-def pairs_for_fold(folder, fold, args):
-    """Yield each predicted image and its exact frozen validation pair."""
+def pairs_for_fold(folder, fold, args, partition='validation'):
+    """Yield each predicted image and its pair from the explicit frozen partition."""
+    split_key, _ = PARTITIONS[partition]
     rows = pd.read_csv(folder / 'predictions.csv')
-    if rows['label_index'].duplicated().any() or set(rows['label_index']) != set(fold['val']):
-        raise ValueError(f'Fold {fold["fold"]} prediction labels do not match frozen validation labels')
+    if rows['label_index'].duplicated().any() or set(rows['label_index']) != set(fold[split_key]):
+        raise ValueError(f'Fold {fold["fold"]} prediction labels do not match frozen {partition} labels')
     indices = rows['sample_index']
     if not pd.api.types.is_integer_dtype(indices) or indices.duplicated().any() or (indices < 0).any():
         raise ValueError(f'Fold {fold["fold"]} requires unique nonnegative integer sample indices')
@@ -87,15 +90,16 @@ def normalized_tensor(image, valid, normalization):
     return torch.from_numpy(value.astype(np.float32))[None, None]
 
 
-def score_fold(run, fold, args, expects_saved):
+def score_fold(run, fold, args, expects_saved, partition='validation'):
     base = run / f'fold_{fold["fold"]:02d}'
-    validation = base / 'validation_results'
-    archive = read_json(validation / 'best.json')
+    _, directory = PARTITIONS[partition]
+    results = base / directory
+    archive = read_json(results / 'best.json')
     normalization = read_json(base / 'normalization.json')['image']
     reference, matched = training_reference(normalization, fold['train'], args, expects_saved)
     accumulator = MetricAccumulator()
     scores = []
-    for pred, pre, post, pre_valid, post_valid in pairs_for_fold(validation / 'best', fold, args):
+    for pred, pre, post, pre_valid, post_valid in pairs_for_fold(results / 'best', fold, args, partition):
         valid = pre_valid & post_valid
         scores.append(paired_statistics(pred, post, pre, reference, valid))
         accumulator.update(normalized_tensor(pred, pre_valid, normalization),
@@ -104,18 +108,18 @@ def score_fold(run, fold, args, expects_saved):
     standard = accumulator.compute()
     for key in IMAGE_KEYS:
         if not np.isclose(standard[key], archive[key], rtol=3e-6, atol=1e-7):
-            raise ValueError(f'Fold {fold["fold"]} recomputed {key} does not match its archived validation metric')
+            raise ValueError(f'Fold {fold["fold"]} recomputed {key} does not match its archived {partition} metric')
     metrics = summarize_statistics(scores)
     metrics.update({key: standard[key] for key in IMAGE_KEYS})
     metrics.update(reference_sse_D2=sum(row['residual_target_ss'] for row in scores),
                    prediction_sse_D2=sum(row['error_ss'] for row in scores))
-    return dict(fold=fold['fold'], train_n=len(fold['train']), validation_n=len(scores),
+    return dict(fold=fold['fold'], train_n=len(fold['train']), **{f'{partition}_n': len(scores)},
                 valid_pixels=accumulator.pixels, saved_reference_verified=matched, metrics=metrics)
 
 
-def evaluate(split_file, data_root, run):
+def evaluate(split_file, data_root, run, partition='validation'):
     config, args, folds, hashes = load_inputs(split_file, data_root, run)
-    reports = [score_fold(run, fold, args, config.get('mean_change_reference', False)) for fold in folds]
+    reports = [score_fold(run, fold, args, config.get('mean_change_reference', False), partition) for fold in folds]
     aggregate = {}
     for key in reports[0]['metrics']:
         values = [row['metrics'][key] for row in reports if row['metrics'][key] is not None]
@@ -123,7 +127,7 @@ def evaluate(split_file, data_root, run):
             aggregate[key] = dict(mean=float(np.mean(values)), sd=float(np.std(values)))
         else:
             aggregate[key] = dict(mean=None, sd=None)
-    return dict(partition='validation', highpass_sigma_px=2.0, folds=reports, aggregates=aggregate, **hashes)
+    return dict(partition=partition, highpass_sigma_px=2.0, folds=reports, aggregates=aggregate, **hashes)
 
 
 def main():
@@ -131,9 +135,10 @@ def main():
     parser.add_argument('--split-file', type=Path, required=True)
     parser.add_argument('--data-root', type=Path, required=True)
     parser.add_argument('--run', type=Path, required=True)
+    parser.add_argument('--partition', choices=PARTITIONS, default='validation')
     args = parser.parse_args()
     torch.set_num_threads(1)
-    print(json.dumps(evaluate(args.split_file, args.data_root, args.run), allow_nan=False, indent=2))
+    print(json.dumps(evaluate(args.split_file, args.data_root, args.run, args.partition), allow_nan=False, indent=2))
 
 
 if __name__ == '__main__':
