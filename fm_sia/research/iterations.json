@@ -12,8 +12,8 @@
     "epochs": 200,
     "ema": false,
     "experiment_temporary_checkpoints": true,
-    "checkpoint_retention": "delete after completed test and result audit; rejected validation after decision archive",
-    "checkpoint_policy_user_updated": "2026-11-14",
+    "checkpoint_retention": "delete after each configuration completes frozen test and audit",
+    "checkpoint_policy_user_updated": "2026-12-06",
     "image_report_metrics": [
       "PSNR",
       "SSIM",
@@ -21,7 +21,9 @@
       "MAE"
     ],
     "report_model_lineage": true,
-    "training_location": "project_remote_server_only"
+    "training_location": "project_remote_server_only",
+    "test_reporting": "all complete configurations, including validation nonqualifiers",
+    "test_protocol": "ALL_CONFIGURATION_TESTS.md"
   },
   "iterations": [
     {
@@ -1558,7 +1560,8 @@
       "status": "training_validation",
       "test_evaluated": false,
       "source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
-      "source_audit": "PASS"
+      "source_audit": "PASS",
+      "test_reporting_required": true
     },
     {
       "id": "067",
@@ -1577,7 +1580,8 @@
       "status": "queued_for_validation",
       "test_evaluated": false,
       "source_commit": "bfd5de187f792cbe4a381b68573554f459e63c04",
-      "start_after_validation": "066"
+      "start_after_validation": "066",
+      "test_reporting_required": true
     },
     {
       "id": "068",
@@ -1594,7 +1598,8 @@
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
       "status": "preregistered",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "test_reporting_required": true
     }
   ],
   "artifact_policy": {
@@ -6655,7 +6660,7 @@
     }
   ],
   "campaign_status": "validation_running",
-  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。 增加经典与近期表格方法的 SIA 连续回归对照。 2026-12-06 用户指定所有训练均在项目远程服务器进行，包括模型训练、超参数实验和训练性试跑。本地用于代码编辑、读取结果、复算指标和归档。",
+  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。 增加经典与近期表格方法的 SIA 连续回归对照。 2026-12-06 用户指定所有训练均在项目远程服务器进行，包括模型训练、超参数实验和训练性试跑。本地用于代码编辑、读取结果、复算指标和归档。 2026-12-06 用户要求所有完整实验配置报告 Test。按验证集选择各折原权重，先冻结组内调参与验证排序，再对包括未达标初始项、各调参和固定对照在内的全部配置分别测试。完成该配置测试与验收后清理临时权重。既有测试优先复用，缺失与复现单列。测试不用于选参或决定后续研究。",
   "supplemental_010_050": {
     "status": "completed",
     "method": "SUPPLEMENTAL_010_050.md",

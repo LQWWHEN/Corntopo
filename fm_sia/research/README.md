@@ -668,3 +668,5 @@ FRONT作为术后预测，复用参考实验的患者划分、训练折归一化
 [SIA 四字段连续回归](sia_regression/validate_tabular.py) 在与 012 相同的冻结验证折比较极坐标常量、岭回归、RBF 核岭、XGBoost、TabM 及使用本地权重的 TabPFN-2.5。幅值和方向的优胜学习器不同，稳定轴位和幅值 MAE 的折均结果仍以 012 较好。012 另外使用患者术前 FRONT 图。
 
 [068 仿射联合函数流](ITERATION_068.md) 在 067 的低秩空间内直接积分受术前条件驱动的预测均值。
+
+组内验证决策冻结后，所有完整配置逐一回载各折选定权重并报告 Test。[全配置测试协议](ALL_CONFIGURATION_TESTS.md)
