@@ -25,6 +25,18 @@ python fm_sia/cddpm/train.py \
 
 单眼预测用 `predict.py` 加载同折 `best_image.pth`，提供术前 FRONT、上述顺序的四个原始临床数值，以及与验证归档一致的 `--sample_id`。批量验证与单眼预测复用同一四源计算。SIA 的兼容样本字段重复同一个物理向量。冻结后由 `test_saved_run.py --selected-only` 核验三个验证折再测试所选权重，评分使用原生共同有效像素，不依赖训练窗是否完整。 [单眼预测](../../cddpm/predict.py) · [冻结回载](../../cddpm/test_saved_run.py) · [冻结测试规则](../ALL_CONFIGURATION_TESTS.md)
 
+## 冻结配对评分
+
+以两个初始配置的原始归档为输入，验证阶段给出两个 `train` 路径，冻结测试阶段给出两个对应的 `test` 路径并使用 `--partition test`。保留各运行归档的 `code/fm_sia/cddpm` 和原训练折统计。评分器核验冻结源码、配方、选重和共同图像域，直接使用保存的 $P+M$。 [配对评分入口](score_graph_endpoints.py)
+
+~~~sh
+python fm_sia/research/graph_flow/score_graph_endpoints.py \
+  --partition validation --geodesic GEODESIC/train --flat FLAT/train \
+  --data-root DATASET --split-file FROZEN_SPLIT --output PRIVATE_VALIDATION_JSON
+~~~
+
+两个主要终点为有限可见域图相对 $P+M$ 的整图技能，以及术前距离边界不超过 0.4 mm 的共同有效像素上，geodesic 减 flat 的物理 RMSE。折内先汇总 SSE 和像素数，再分别求技能与 RMSE，最后三折等权。2,000 次患者聚类重采样对同一患者的双眼和跨折出现使用同一权重。边带无共同像素的眼保留为零像素；覆盖收据另报全图和边带的逐眼观测比例、完整窗覆盖分位数和零覆盖眼数。机制支持只由 Validation 输出，要求两项折均差和 95% 配对区间均指向预定方向，每项至少两折同向。冻结 Test 使用同一方法报告误差和区间。 [合成评分核验](test_score_graph_endpoints.py)
+
 ## 已完成的检查
 
 在冻结前三折各自的训练患者上，已核对完整窗训练覆盖、边带与内区的连边变化，以及逐眼、逐像素的窗入选机会。三折均满足预定的总体覆盖、边带覆盖与图差异条件。部分病例边带监督稀疏，后续须保留这些病例的共同域评分。这一步支持安排候选比较；模型性能须由实际 Validation 和冻结 Test 给出。[训练掩膜盘点代码](window_support.py)
