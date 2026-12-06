@@ -18,6 +18,16 @@
 python fm_sia/research/transport_endpoint/verify_torch_endpoint.py --output transport_checks.json
 ```
 
+## 三臂个体变化比较
+
+对每眼比较同一组共同有效像素上的术后预测与实测图。先在折内汇总各眼平方误差及训练折平均变化参照的误差，再计算相对参照的改善率。高通 RMSE 使用共同域掩膜归一化的高斯平滑，单位为 D。两个主要比较为有限输运减一阶位移、有限输运减等容量加性修正。两项比较的三折平均改善率差均须为正。每项比较还须至少两折同向、患者簇 95% 区间完全高于零，并且三折平均高通 RMSE 降低，才支持有限输运的作用。2,000 次重采样中，同一患者的双眼及跨折观测始终赋予同一权重。[配对评价器](score_paired_endpoints.py)
+
+```sh
+python fm_sia/research/transport_endpoint/score_paired_endpoints.py --partition validation --transport TRANSPORT_TRAIN --linear LINEAR_TRAIN --additive ADDITIVE_TRAIN --split-file FROZEN_SPLIT --data-root DATASET --output PRIVATE_VALIDATION_JSON
+```
+
+Test 使用 `--partition test` 和三臂各自冻结的 Test 归档。评价器核对原始选重收据和训练折平均变化图，在分区内逐折复核 PSNR、SSIM、RMSE 和 MAE。输出包含折级差值与配对区间。
+
 ## 备注
 
 术前术后的一对扫描可能由不同的位移场和功率源解释。该原型可检验有限输运对端点预测的贡献。要估计真实采集位姿或角膜组织运动，还需要独立对应观测。
