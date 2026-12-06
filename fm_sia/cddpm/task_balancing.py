@@ -193,6 +193,10 @@ class MultiTaskBalancer:
 
 def build_task_balancer(args, model, device):
     method = getattr(args, 'loss_balance', 'fixed')
+    if getattr(args, 'masked_haar_endpoint', 'none') != 'none':
+        if method != 'fixed':
+            raise ValueError('Masked Haar endpoint uses fixed physical image and vector objectives')
+        return None
     if getattr(args, 'shortcut_field_flow', False):
         if method != 'fixed':
             raise ValueError('Shortcut field flow uses fixed physical center and flow objectives')
