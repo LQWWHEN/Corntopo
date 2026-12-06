@@ -117,6 +117,8 @@ def get_args(argv=None):
                    help='Fit a deterministic FRONT/SIA center and finite-time joint flow on all training eyes')
     p.add_argument('--masked_haar_endpoint', choices=['none', 'haar', 'dense'], default='none',
                    help='Fit a deterministic coarse FRONT/SIA endpoint with Haar or projected dense detail')
+    p.add_argument('--transport_power_endpoint', choices=['none', 'transport', 'linear', 'additive'], default='none',
+                   help='Fit a shared conditional FNO with one native transport, linear or additive power endpoint')
     p.add_argument('--image_local_residual', action='store_true',
                    help='Add a preoperative-mask mean-free two-scale local CNN to conditional FNO velocity')
     p.add_argument('--sia_radial_contrast', action='store_true',
@@ -226,6 +228,7 @@ def check_args(a):
     symmetric_flow = getattr(a, 'symmetric_residual_flow', False)
     shortcut_flow = getattr(a, 'shortcut_field_flow', False)
     haar_endpoint = getattr(a, 'masked_haar_endpoint', 'none') != 'none'
+    transport_endpoint = getattr(a, 'transport_power_endpoint', 'none') != 'none'
     if symmetric_flow and shortcut_flow:
         raise ValueError('Symmetric residual flow and shortcut field flow are mutually exclusive')
     if symmetric_flow or shortcut_flow:
@@ -266,6 +269,25 @@ def check_args(a):
                 or a.optical_sia_velocity or a.optical_sia_residual):
             raise ValueError('Masked Haar endpoint requires native four-field FRONT, a full training-fold '
                              'mean-change reference, fixed physical losses and one point prediction selected by MAE')
+    if transport_endpoint:
+        from case_context import CASE_FIELDS
+        if (a.model != 'fm_sia' or a.sia_mode != 'vector' or a.sia_prediction != 'flow'
+                or a.image_backbone != 'power_change_fno' or not a.mean_change_reference
+                or case_context_flow or symmetric_flow or shortcut_flow or haar_endpoint
+                or tuple(a.fno_modes) != (12, 12) or a.fno_hidden_channels != 16
+                or a.fno_layers != 2 or a.fno_domain_padding != 0.
+                or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.image_size != 128
+                or a.eye_frame != 'native' or a.augmentation != 'none' or a.conditions != CASE_FIELDS
+                or a.fusion_method != 'film' or a.sia_feature_fusion != 'lab' or a.image_loss_units != 'diopter'
+                or a.reconstruction_domain != 'valid' or a.loss_balance != 'fixed' or a.ode_solver != 'euler'
+                or a.eval_samples != 1 or a.sample_steps != 1 or a.use_ema or a.sia_ref != 1
+                or a.axis_loss_min_magnitude != .1 or a.best_metric != 'MAE'
+                or not math.isfinite(a.lambda_sia) or a.lambda_sia <= 0 or a.lambda_vector != 1
+                or a.polar_ablation != 'none' or a.preop_vector_source or a.center_sia_by_eye
+                or a.zero_induced_source or a.transported_radius or a.subtract_source_velocity
+                or a.optical_sia_velocity or a.optical_sia_residual):
+            raise ValueError('Transport power endpoint requires matched two-layer native four-field FRONT FNO, '
+                             'a full training-fold mean-change reference, fixed physical losses and one MAE-selected point')
     if case_context_flow:
         from case_context import check_case_context_args
         check_case_context_args(a)
@@ -473,13 +495,14 @@ def check_args(a):
                        'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno',
                        'moment_routed_fno', 'aperture_fno')
                        or (a.image_backbone == 'power_change_fno'
-                           and not (case_context_flow or symmetric_flow or shortcut_flow or haar_endpoint)))
+                           and not (case_context_flow or symmetric_flow or shortcut_flow or haar_endpoint
+                                    or transport_endpoint)))
     if polar_operator and (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct'):
         raise ValueError(f'{a.image_backbone} requires polar-direct FM-SIA')
     if a.image_backbone in ('fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno', 'moment_routed_fno', 'aperture_fno', 'power_change_fno') and (min(*a.fno_modes,a.fno_hidden_channels,a.fno_layers)<1
                                      or not math.isfinite(a.fno_domain_padding) or a.fno_domain_padding<0):
         raise ValueError('Invalid conditional FNO dimensions or padding')
-    if a.image_loss_units == 'diopter' and not haar_endpoint and (a.model != 'fm_sia' or a.sia_prediction != 'axial_direct'
+    if a.image_loss_units == 'diopter' and not (haar_endpoint or transport_endpoint) and (a.model != 'fm_sia' or a.sia_prediction != 'axial_direct'
                                            or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT']):
         raise ValueError('Diopter image loss requires axial_direct FM-SIA with FRONT maps')
     if a.sia_feature_fusion == 'preop_frame' and (a.sia_prediction != 'axial_direct' or not set(PRE_VECTOR).issubset(a.conditions)):
@@ -593,6 +616,9 @@ def build_model(args, stats=None):
     if getattr(args, 'masked_haar_endpoint', 'none') != 'none':
         from model.masked_haar_endpoint import MaskedHaarEndpoint
         return MaskedHaarEndpoint(args, stats)
+    if getattr(args, 'transport_power_endpoint', 'none') != 'none':
+        from model.transport_power_endpoint import TransportPowerEndpoint
+        return TransportPowerEndpoint(args, stats)
     if getattr(args, 'image_backbone', None) == 'joint_function_flow':
         from model.joint_function_flow import AffineJointFunctionFlow, JointFunctionFlow
         flow = AffineJointFunctionFlow if getattr(args, 'affine_function_flow', False) else JointFunctionFlow
@@ -843,11 +869,9 @@ def make_loader(dataset, args, device, shuffle=False, generator=None):
 
 
 def saved_config_value(config, key):
-    if key == 'polar_ablation':
-        return config.get(key, 'none')
-    if key == 'masked_haar_endpoint':
-        return config.get(key, 'none')
     """Recover historical defaults for checkpoints without newer options."""
+    if key in ('polar_ablation', 'masked_haar_endpoint', 'transport_power_endpoint'):
+        return config.get(key, 'none')
     if key in ('sia_quartile_weight', 'axis_reliability_scale') and key not in config:
         return 0.
     if key in ('sia_learned_axis_concentration', 'sia_axis_arc_distance', 'sia_aperture_moments') and key not in config:
@@ -1126,7 +1150,9 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
         symmetric_flow = getattr(args, 'symmetric_residual_flow', False)
         shortcut_flow = getattr(args, 'shortcut_field_flow', False)
         haar_endpoint = getattr(args, 'masked_haar_endpoint', 'none')
-        fixed_center = symmetric_flow or shortcut_flow or haar_endpoint != 'none'
+        transport_endpoint = getattr(args, 'transport_power_endpoint', 'none')
+        fixed_endpoint = haar_endpoint != 'none' or transport_endpoint != 'none'
+        fixed_center = symmetric_flow or shortcut_flow or fixed_endpoint
         point_protocol = dict(point_sampling='deterministic center', point_ode_steps=0) if fixed_center else {}
         if symmetric_flow:
             point_protocol['symmetric_residual_flow'] = True
@@ -1134,6 +1160,9 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
             point_protocol['shortcut_field_flow'] = True
         if haar_endpoint != 'none':
             point_protocol.update(masked_haar_endpoint=haar_endpoint, point_sampling='deterministic endpoint')
+        if transport_endpoint != 'none':
+            point_protocol.update(transport_power_endpoint=transport_endpoint, point_sampling='deterministic endpoint',
+                                  spatial_transport_steps=model.spatial_transport_steps)
         pd.DataFrame(rows).to_csv(output_dir/'predictions.csv', index=False, encoding='utf-8-sig')
         json_save(output_dir/'metrics.json', metrics)
         json_save(output_dir/'evaluation.json', dict(samples=count, ssim_valid_images=acc.ssim_count,
@@ -1165,7 +1194,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
             axis_reliability_scale=getattr(args, 'axis_reliability_scale', 0.),
             axis_protocol=dict(period_degrees=180, zero_epsilon_D=1e-8, stable_gt_threshold_D=.1,
                 undefined_prediction_penalty_degrees=90, vector_for_axis='mean predicted physical vector'),
-            SIA_point_estimator=('norm and axis of the deterministic endpoint vector' if haar_endpoint != 'none'
+            SIA_point_estimator=('norm and axis of the deterministic endpoint vector' if fixed_endpoint
                                  else 'norm and axis of the deterministic center vector' if fixed_center
                                  else 'norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
                                  else 'deterministic preoperative-velocity-coupled magnitude/phase vector head' if getattr(args, 'sia_velocity_coupling', False)

@@ -13,7 +13,8 @@ from torch import nn
 
 import reference_operator as reference
 from torch_endpoint import (
-    _transport, bounded_velocity, predict_endpoint, prepare_geometry, project_endpoint_source, sample_bilinear,
+    CORE_SOURCE, _transport, bounded_velocity, predict_endpoint, prepare_geometry, project_endpoint_source,
+    sample_bilinear,
 )
 
 
@@ -257,6 +258,8 @@ def main():
         'numpy': np.__version__, 'scipy': scipy.__version__, 'steps': 8, 'elapsed_seconds': time.perf_counter() - start,
         'knot_sampling': knots, 'numpy_forward': forward, 'autograd': gradient, 'heads': heads,
         'sha256': {name: hashlib.sha256((home / name).read_bytes()).hexdigest() for name in sources},
+        'runtime_sha256': {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                           for path in (CORE_SOURCE, reference.GEOMETRY_SOURCE)},
     }
     args.output.write_text(json.dumps(receipt, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(receipt, ensure_ascii=False, allow_nan=False))

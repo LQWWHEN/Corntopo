@@ -3,7 +3,12 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
+
+from _cddpm import CDDPM
+from model.transport_geometry import device_coordinates, index_grid, stationary_velocity_modes
+
+# Retained for the legacy executable's source receipt.
+GEOMETRY_SOURCE = CDDPM / 'model' / 'transport_geometry.py'
 
 
 @dataclass(frozen=True)
@@ -13,15 +18,6 @@ class Endpoint:
     advected_change_D: np.ndarray
     source_change_D: np.ndarray
     reliable_path: np.ndarray
-
-
-def index_grid(shape):
-    return np.moveaxis(np.indices(shape, dtype=np.float64), 0, -1)
-
-
-def device_coordinates(shape, spacing_mm=.1, vertex_rc=(64., 64.)):
-    row, column = np.moveaxis(index_grid(shape), -1, 0)
-    return (column - vertex_rc[1]) * spacing_mm, (vertex_rc[0] - row) * spacing_mm
 
 
 def sample_bilinear(field, valid, rc):
@@ -55,22 +51,6 @@ def sample_bilinear(field, valid, rc):
     denominator = np.where(reliable, normalizer, 1.)
     sampled = result / denominator[(Ellipsis, *tail)]
     return np.where(reliable[(Ellipsis, *tail)], sampled, 0.), reliable
-
-
-def stationary_velocity_modes(valid, spacing_mm=.1, vertex_rc=(64., 64.), radius_mm=4.):
-    """Six tapered planar modes in the order x, y, rotation, dilation and two shears."""
-    valid = np.asarray(valid, dtype=bool)
-    if valid.ndim != 2 or not valid.any() or min(spacing_mm, radius_mm) <= 0:
-        raise ValueError('Expected an observed two-dimensional physical grid')
-    x, y = device_coordinates(valid.shape, spacing_mm, vertex_rc)
-    x, y = x / radius_mm, y / radius_mm
-    one, zero = np.ones_like(x), np.zeros_like(x)
-    modes = np.stack([np.stack((u, v), axis=-1)
-                      for u, v in ((one, zero), (zero, one), (-y, x), (x, y), (x, -y), (y, x))])
-    distance = distance_transform_edt(np.pad(valid, 1, constant_values=False))[1:-1, 1:-1] * spacing_mm
-    blend = np.clip((distance - .50) / .50, 0., 1.)
-    taper = blend ** 2 * (3 - 2 * blend)
-    return modes * taper[None, ..., None]
 
 
 def bounded_velocity(coefficients_mm, modes, limit_mm=.30):
