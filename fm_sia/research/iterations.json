@@ -1680,11 +1680,14 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
-      "test_reporting_required": true
+      "test_reporting_required": true,
+      "source_commit": "cb3dec71c202e35edd1df2eb2efc81ad4b4cfa56",
+      "source_audit": "PASS",
+      "start_after_group_test": "070"
     }
   ],
   "artifact_policy": {
@@ -1879,14 +1882,15 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "070",
+    "next_new_proposal": "071",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [],
     "latest_completed_trial": "068",
     "active_trial": null,
     "queued_trials": [
       "069",
-      "070"
+      "070",
+      "071"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
