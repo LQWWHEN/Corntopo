@@ -1749,7 +1749,24 @@
       "source_commit": "15e39dcdb02cb2e69b4b445109621c149c37afe7",
       "source_audit": "PASS",
       "start_after_group_test": "071",
-      "start_after_historical_reproduction": "019"
+      "start_after_historical_reproduction": "019",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 0.25
+        },
+        {
+          "lambda_sia": 2.0
+        }
+      ]
     },
     {
       "id": "073",
