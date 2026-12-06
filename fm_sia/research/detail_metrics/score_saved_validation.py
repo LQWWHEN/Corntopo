@@ -98,13 +98,23 @@ def normalized_tensor(image, valid, normalization):
     return torch.from_numpy(value.astype(np.float32))[None, None]
 
 
-def score_fold(run, fold, args, expects_saved, partition='validation'):
+def score_fold(run, fold, args, expects_saved, partition='validation', reference_run=None):
     base = run / f'fold_{fold["fold"]:02d}'
     _, directory = PARTITIONS[partition]
     results = base / directory
     archive = read_json(results / 'best.json')
     normalization = read_json(base / 'normalization.json')['image']
-    reference, matched = training_reference(normalization, fold['train'], args, expects_saved)
+    if reference_run is None:
+        reference, matched = training_reference(normalization, fold['train'], args, expects_saved)
+    else:
+        original = read_json(reference_run / base.name / 'normalization.json')['image']
+        if original != normalization:
+            raise ValueError('Test normalization differs from the original training fold')
+        saved = np.asarray(original['mean_change'], dtype=np.float32)
+        scale = original['scale']
+        if saved.shape != (args.image_size, args.image_size) or not np.isfinite(saved).all() or not (0 < scale < np.inf):
+            raise ValueError('Expected a finite native mean-change template and positive training scale')
+        reference, matched = saved.astype(np.float64) * scale, True
     accumulator = MetricAccumulator()
     scores = []
     for pred, pre, post, pre_valid, post_valid in pairs_for_fold(results / 'best', fold, args, partition):
@@ -125,9 +135,18 @@ def score_fold(run, fold, args, expects_saved, partition='validation'):
                 valid_pixels=accumulator.pixels, saved_reference_verified=matched, metrics=metrics)
 
 
-def evaluate(split_file, data_root, run, partition='validation'):
+def evaluate(split_file, data_root, run, partition='validation', reference_run=None):
     config, args, folds, hashes = load_inputs(split_file, data_root, run)
-    reports = [score_fold(run, fold, args, config.get('mean_change_reference', False), partition) for fold in folds]
+    if reference_run is not None:
+        if partition != 'test' or not config.get('mean_change_reference') or args.center_split_patients is not None:
+            raise ValueError('A saved full-training-fold reference is required for this Test readback')
+        receipt = read_json(run / 'selected_test_receipt.json')
+        if (receipt.get('status') != 'PASS' or receipt.get('partition') != 'test'
+                or receipt.get('frozen_split_sha256') != hashes['split_sha256']
+                or receipt.get('train_config_sha256') != digest(reference_run / 'config.json')):
+            raise ValueError('Test receipt does not bind the supplied original training run')
+    reports = [score_fold(run, fold, args, config.get('mean_change_reference', False), partition, reference_run)
+               for fold in folds]
     aggregate = {}
     for key in reports[0]['metrics']:
         values = [row['metrics'][key] for row in reports if row['metrics'][key] is not None]
@@ -144,9 +163,10 @@ def main():
     parser.add_argument('--data-root', type=Path, required=True)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--partition', choices=PARTITIONS, default='validation')
+    parser.add_argument('--reference-run', type=Path, help='Read the verified full-fold template from the original selected training run')
     args = parser.parse_args()
     torch.set_num_threads(1)
-    print(json.dumps(evaluate(args.split_file, args.data_root, args.run, args.partition), allow_nan=False, indent=2))
+    print(json.dumps(evaluate(args.split_file, args.data_root, args.run, args.partition, args.reference_run), allow_nan=False, indent=2))
 
 
 if __name__ == '__main__':

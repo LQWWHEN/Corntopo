@@ -1782,6 +1782,81 @@
       "source_commit": "6b9bc7585d07878981b7447a692060aa0b0130e7",
       "source_audit": "PASS",
       "start_after_group_validation_freeze": "073"
+    },
+    {
+      "id": "075",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "native_transport_power_endpoint",
+      "proposal": "ITERATION_075.md",
+      "config": "configs/iteration075.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "preregistered",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "paired_validation_freeze": [
+        "075",
+        "076",
+        "077"
+      ],
+      "transport_power_endpoint": "transport",
+      "primary_versus": "initial_matching_recipe"
+    },
+    {
+      "id": "076",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "native_linear_power_endpoint",
+      "proposal": "ITERATION_076.md",
+      "config": "configs/iteration076.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "preregistered",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "paired_validation_freeze": [
+        "075",
+        "076",
+        "077"
+      ],
+      "transport_power_endpoint": "linear",
+      "primary_versus": "initial_matching_recipe"
+    },
+    {
+      "id": "077",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "native_additive_power_endpoint",
+      "proposal": "ITERATION_077.md",
+      "config": "configs/iteration077.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "preregistered",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "paired_validation_freeze": [
+        "075",
+        "076",
+        "077"
+      ],
+      "transport_power_endpoint": "additive",
+      "primary_versus": "initial_matching_recipe"
     }
   ],
   "artifact_policy": {
@@ -1976,7 +2051,7 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "074",
+    "next_new_proposal": "077",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
       "071",

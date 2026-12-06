@@ -74,7 +74,8 @@ class TransportPowerEndpoint(JointFlowMatching):
     def evaluation_source(self, labels, seed, sample_index):
         return torch.zeros(len(labels), self.state_dim)
 
-    def endpoint(self, pre, clinical, pre_mask):
+    def endpoint_components(self, pre, clinical, pre_mask):
+        """Return the point prediction and the physical components from the same forward pass."""
         if pre.ndim != 4 or pre.shape[1:] != (1, 128, 128) or not len(pre):
             raise ValueError('Expected a nonempty batch of native 128×128 FRONT inputs')
         if (pre_mask is None or pre_mask.shape != pre.shape or clinical is None
@@ -89,7 +90,12 @@ class TransportPowerEndpoint(JointFlowMatching):
                                method=self.endpoint_kind)
         # Assemble around the original normalized P+M to preserve its exact zero-correction output.
         delta_D = end.geometric_change_D + end.source_change_D
-        return torch.where(known, pre + self.mean_change + delta_D[:, None] / self.image_scale, 0.), q
+        pred = torch.where(known, pre + self.mean_change + delta_D[:, None] / self.image_scale, 0.)
+        return pred, q, geometry, end
+
+    def endpoint(self, pre, clinical, pre_mask):
+        pred, q, _, _ = self.endpoint_components(pre, clinical, pre_mask)
+        return pred, q
 
     def forward(self, pre, post, sia_vector=None, clinical=None, mask=None, t=None, noise=None,
                 sia_magnitude=None, pre_mask=None):
