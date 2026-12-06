@@ -1639,13 +1639,14 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "queued_for_validation",
+      "status": "validation_running",
       "test_evaluated": false,
       "test_reporting_required": true,
       "source_commit": "47881be914fcd2a1ebe5b8ef55c439bb4358e007",
       "source_audit": "PASS",
       "start_after_group_test": "068",
-      "start_after_historical_reproduction": "046"
+      "start_after_historical_reproduction": "046",
+      "launch_utc": "2026-12-06T00:46:41.164849+00:00"
     },
     {
       "id": "070",
@@ -1875,7 +1876,7 @@
     "completed_through": "068",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
-    "active_experiment_jobs": 0,
+    "active_experiment_jobs": 1,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -1884,18 +1885,18 @@
     "iteration022_started": true,
     "next_new_proposal": "071",
     "checkpoint_file_count_status": "temporary_during_validation",
-    "temporary_checkpoint_trials": [],
+    "temporary_checkpoint_trials": [
+      "069"
+    ],
     "latest_completed_trial": "068",
-    "active_trial": null,
+    "active_trial": "069",
     "queued_trials": [
-      "069",
       "070",
       "071"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
-    "final_report_model": "012",
-    "waiting_for_historical_reproduction": "046"
+    "final_report_model": "012"
   },
   "budget_policy_before_20261116": {
     "scope": "concrete_improvement_proposal",
