@@ -2067,7 +2067,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "design_registered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2088,7 +2088,11 @@
         {
           "lambda_sia": 2.0
         }
-      ]
+      ],
+      "source_commit": "f8c9bc72cb5a600e1c3f907413cf50f1eab0e4ff",
+      "source_audit": "PASS",
+      "start_after_group_test": "079",
+      "start_after_historical_reproduction": "019_retry"
     }
   ],
   "artifact_policy": {
@@ -2300,7 +2304,8 @@
       "076",
       "077",
       "078",
-      "079"
+      "079",
+      "080"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
@@ -7502,7 +7507,8 @@
     "sia_regression": "sia_regression/validate_tabular.py",
     "patient_weighted_correction_gain": "detail_metrics/CORRECTION_BENEFIT.md",
     "paired_spatial_frequency": "detail_metrics/RESIDUAL_FREQUENCY.md",
-    "paired_power_second_difference": "detail_metrics/POWER_SECOND_DIFFERENCE.md"
+    "paired_power_second_difference": "detail_metrics/POWER_SECOND_DIFFERENCE.md",
+    "sia_image_bridge": "detail_metrics/SIA_IMAGE_BRIDGE.md"
   },
   "historical_test_reproductions": [
     {
