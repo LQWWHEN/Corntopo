@@ -193,6 +193,10 @@ class MultiTaskBalancer:
 
 def build_task_balancer(args, model, device):
     method = getattr(args, 'loss_balance', 'fixed')
+    if getattr(args, 'graph_flow_endpoint', 'none') != 'none':
+        if method != 'fixed':
+            raise ValueError('Graph flow uses fixed physical image velocity and vector point objectives')
+        return None
     if getattr(args, 'transport_power_endpoint', 'none') != 'none':
         if method != 'fixed':
             raise ValueError('Transport power endpoint uses fixed physical image and vector objectives')

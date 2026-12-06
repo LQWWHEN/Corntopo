@@ -6,16 +6,17 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import sys
 import time
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
-from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import dijkstra
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'cddpm'))
+from model.graph_flow_geometry import (
+    DEGREE, DRAW, RADIUS, SIDE, SPACING, STRIDE, WINDOW, WINDOWS,
+    full_degrees, mesh, native_boundary_distance, paired_neighbors, visible_bounds,
+)
 
-SIDE, WINDOW, STRIDE, DEGREE, DRAW = 128, 12, 6, 16, 8
-SPACING, RADIUS = .1, .4
 REGIONS = ('all', 'boundary', 'interior')
 EDGE_FIELDS = ('node_occurrences', 'changed_node_occurrences', 'directed_edges',
                'replaced_directed_edges', 'shared_edges_with_changed_distance')
@@ -37,37 +38,7 @@ def raw_mask(path):
 
 
 def windows():
-    starts = range(-STRIDE, SIDE, STRIDE)
-    axes = [slice(max(0, lo), min(SIDE, lo + WINDOW)) for lo in starts]
-    return [(row, column) for row in axes for column in axes]
-
-
-WINDOWS = windows()
-
-
-@lru_cache(maxsize=None)
-def mesh(shape):
-    h, w = shape
-    pos = np.indices(shape).reshape(2, -1).T
-    x, y = pos.T
-    dx, dy = np.abs(x[:, None] - x[None]), np.abs(y[:, None] - y[None])
-    flat = SPACING * (np.maximum(dx, dy) + (math.sqrt(2) - 1.) * np.minimum(dx, dy))
-    np.fill_diagonal(flat, np.inf)
-    source, dest, flank_a, flank_b, length = [], [], [], [], []
-    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
-        nr, nc = x + dr, y + dc
-        ok = (nr >= 0) & (nr < h) & (nc >= 0) & (nc < w)
-        source.extend((x[ok] * w + y[ok]).tolist())
-        dest.extend((nr[ok] * w + nc[ok]).tolist())
-        flank_a.extend((nr[ok] * w + y[ok]).tolist())
-        flank_b.extend((x[ok] * w + nc[ok]).tolist())
-        length.extend([SPACING * math.hypot(dr, dc)] * int(ok.sum()))
-    return flat, tuple(map(np.asarray, (source, dest, flank_a, flank_b, length)))
-
-
-@lru_cache(maxsize=None)
-def full_degrees(shape):
-    return np.minimum((mesh(shape)[0] <= RADIUS + 1e-12).sum(1), DEGREE).reshape(shape)
+    return list(WINDOWS)
 
 
 @lru_cache(maxsize=16384)
@@ -79,23 +50,14 @@ def graph_changes(shape, key):
         stats = np.zeros((*shape, 3), dtype=np.uint8)
         stats[..., 0] = full_degrees(shape)
         return stats
-    flat, (src, dst, a, b, length) = mesh(shape)
-    good = valid[src] & valid[dst] & valid[a] & valid[b]
-    graph = csr_matrix((length[good], (src[good], dst[good])), shape=(len(valid), len(valid)))
-    geo = dijkstra(graph, indices=nodes, directed=True, limit=RADIUS + 1e-12)[:, nodes]
-    flat = flat[np.ix_(nodes, nodes)]
-    np.fill_diagonal(geo, np.inf)
-    geo_order = np.argsort(np.round(geo, 10), axis=1, kind='stable')[:, :DEGREE]
-    flat_order = np.argsort(np.round(flat, 10), axis=1, kind='stable')[:, :DEGREE]
-    deg = np.minimum(np.isfinite(geo).sum(1), DEGREE)
-    selected = np.arange(geo_order.shape[1])[None, :] < deg[:, None]
-    shared = ((geo_order[:, :, None] == flat_order[:, None, :]) & selected[:, None, :]).any(axis=2) & selected
-    rows = np.arange(len(nodes))[:, None]
-    if np.any(selected & (flat[rows, flat_order] > RADIUS + 1e-12)):
-        raise ValueError('The flat control does not have the candidate degree within the radius')
-    near = np.where(selected, geo[rows, geo_order], 0.)
-    flat_near = np.where(selected, flat[rows, geo_order], 0.)
-    changed_rho = shared & (np.abs(near - flat_near) > 1e-10)
+    pairs = paired_neighbors(shape, key)
+    selected = pairs.selected
+    matches = ((pairs.geodesic[:, :, None] == pairs.flat[:, None, :]) & selected[:, None, :]
+               & selected[:, :, None])
+    shared = matches.any(axis=2)
+    flat_for_shared = (matches * pairs.flat_distance[:, None, :]).sum(axis=2)
+    changed_rho = shared & (np.abs(pairs.geodesic_distance - flat_for_shared) > 1e-10)
+    deg = selected.sum(1)
     stats = np.zeros((len(valid), 3), dtype=np.uint8)
     stats[nodes] = np.stack((deg, deg - shared.sum(1), changed_rho.sum(1)), axis=1)
     return stats.reshape(*shape, 3)
@@ -103,8 +65,7 @@ def graph_changes(shape, key):
 
 def window_graph(valid):
     # Distances on the full rectangular control are unchanged by cropping its endpoint bounding box.
-    row, col = np.nonzero(valid)
-    sl = (slice(row.min(), row.max() + 1), slice(col.min(), col.max() + 1))
+    sl = visible_bounds(valid)
     enclosed = valid[sl]
     return sl, graph_changes(enclosed.shape, enclosed.tobytes())
 
@@ -118,8 +79,7 @@ def draw_probability(eligible, chances):
 
 def eye_inventory(pre, post):
     common = pre & post
-    boundary = pre & (distance_transform_edt(np.pad(pre, 1, constant_values=False))[1:-1, 1:-1]
-                      <= RADIUS / SPACING + 1e-12)
+    boundary = pre & (native_boundary_distance(pre) <= RADIUS + 1e-12)
     chances = np.zeros(pre.shape, dtype=np.uint8)
     changed_eligible = np.zeros(pre.shape, dtype=bool)
     window_count = np.zeros((3, 2), dtype=np.int64)
