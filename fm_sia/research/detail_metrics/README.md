@@ -42,6 +42,29 @@ python fm_sia/research/detail_metrics/score_saved_validation.py --partition test
 
 [光学评分入口](score_optical_change.py) 在设备顶点周围直径 3 mm 的共同有效圆盘上，读取功率变化的二周期系数，并换算为平轴全柱镜双角向量。每折用训练配对拟合一个复增益，再用同一增益比较两套冻结归档。报告预测光学变化的误差、相对平均变化的技能、稳定光学轴位覆盖及临床向量误差分解。分区由 `--partition` 指定；`--run` 和可选的 `--comparison-run` 分别指向对应的训练验证归档或冻结测试归档。[070 方案](../ITERATION_070.md)
 
+## 同折 LPIPS 与 FID
+
+[感知评分入口](score_perceptual_fold.py) 每次处理一个折。输入为按病例对齐的预测与真实术后功率图，单位均为 D，形状为 `[N,H,W]`，原生 FRONT 图为 `[N,128,128]`。同形状的布尔掩膜取术前和真实术后支持的交集，公共支持上的功率应为有限值。用该折训练集术前与术后有效功率的最小值及最大值减最小值，分别填写 `minimum_D` 与 `scale_D`。至少两对图才能计算样本 FID。
+
+```python
+import numpy as np
+
+np.savez("fold.npz",
+         prediction_D=prediction_D, target_D=target_D,
+         common_mask=pre_mask & post_mask,
+         minimum_D=train_minimum_D, scale_D=train_maximum_D - train_minimum_D)
+```
+
+```text
+python fm_sia/research/detail_metrics/score_perceptual_fold.py fold.npz
+```
+
+程序采用 CPU 单线程，依赖与 PyTorch 配套的 torchvision，以及 `lpips==0.1.4`、`torch-fidelity==0.4.0`、NumPy、SciPy 和 threadpoolctl。运行前将公开 AlexNet 权重 `alexnet-owt-7be5be79.pth` 与 TensorFlow 兼容 InceptionV3 权重 `weights-inception-2015-12-05-6726825d.pth` 放入 `torch.hub.get_dir()/checkpoints`。程序校验权重文件的 SHA-256，LPIPS 的 v0.1 线性权重随对应的 Python 包安装。
+
+预测与真值共用原网格上的最近有效像素索引，然后取中央 64×64，并按训练折量程转成 float32、裁剪到 `[0,1]`。配对 LPIPS 复制三通道后映射到 `[-1,1]`，先逐眼计分再取均值。FID 用相同小块映射到 0–255，按 PyTorch 取最近整数后转为 uint8 并复制三通道，再提取 TensorFlow 兼容 InceptionV3 的 2048 维池化特征。float64 协方差平方根迹由中心化、按 `sqrt(N−1)` 缩放后的两个特征矩阵的跨集合 Gram 矩阵奇异值之和计算。历史受控失真的 FID 采用单图自身支持填充，其核与量化相同。
+
+标准输出为 JSON，包括 `lpips_alex`、`fid_2048` 和中央共同支持、填充、裁剪计数。对每个折分别运行并等权汇总折均值与总体标准差，分开报告 Validation 和 Test。重新给图像分配病例并重算共同掩膜，会改变特征集合。仅重排同一批已计算好的特征时，FID 保持不变。
+
 ## 跨模型比较
 
 [跨模型评分程序](score_model_panel.py) 在同一患者划分上比较原八个基线、012、066、067，以及术前保持、训练平均术后图和术前图加平均变化三个固定对照。每个模型都从原验证选重对应的功率归档读取。三折缺少原始图时，记录缺项并保留可查的历史常规指标。运行 `score_model_panel.py --runs archives.json --dataset DATASET --partition validation`；冻结测试归档使用 `--partition test`。私有清单按模型名称列出 `validation` 与 `test` 两个目录，路径相对清单文件解析。
