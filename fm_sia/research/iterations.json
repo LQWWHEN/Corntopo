@@ -1639,8 +1639,8 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "validation_audited_test_pending",
-      "test_evaluated": false,
+      "status": "completed_test_once",
+      "test_evaluated": true,
       "test_reporting_required": true,
       "source_commit": "47881be914fcd2a1ebe5b8ef55c439bb4358e007",
       "source_audit": "PASS",
@@ -1652,7 +1652,8 @@
       "near_eligible": false,
       "eligible_for_group_selection": false,
       "group_closed": true,
-      "checkpoint_state": "temporary_pending_all_config_tests"
+      "checkpoint_state": "cleaned",
+      "checkpoint_files": 0
     },
     {
       "id": "070",
@@ -1668,7 +1669,7 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "test_evaluated": false,
       "test_reporting_required": true,
       "source_commit": "a00a0f2eb3441af56e4d107e0f5f452fb65a0ae7",
@@ -1951,10 +1952,10 @@
   "campaign_state": {
     "status": "validation_running",
     "date": "2026-12-06",
-    "completed_through": "068",
+    "completed_through": "069",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
-    "active_experiment_jobs": 0,
+    "active_experiment_jobs": 1,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -1964,18 +1965,17 @@
     "next_new_proposal": "074",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
-      "069"
+      "070"
     ],
     "latest_completed_trial": "069",
-    "active_trial": null,
+    "active_trial": "070",
     "queued_trials": [
-      "070",
       "071",
       "072",
       "073",
       "074"
     ],
-    "waiting_for_group": "069",
+    "waiting_for_group": null,
     "last_authorized_new_iteration": null,
     "final_report_model": "012"
   },
@@ -3014,6 +3014,18 @@
       "hyperparameter_trials_used": 0,
       "test_members": [
         "068"
+      ]
+    },
+    "tuning_from_069": {
+      "parent_id": "069",
+      "status": "completed",
+      "group_closed": true,
+      "selected_id": null,
+      "test_evaluated": true,
+      "checkpoint_files": 0,
+      "hyperparameter_trials_used": 0,
+      "test_members": [
+        "069"
       ]
     }
   },
