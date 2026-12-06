@@ -1725,6 +1725,23 @@
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
+      "paired_validation_freeze": ["073", "074"],
+      "source_commit": "9cfae09e3ef7e1705582b1db40e6e66d53972027",
+      "source_audit": "PASS"
+    },
+    {
+      "id": "074",
+      "parent": "073",
+      "parent_source_commit": "9cfae09e3ef7e1705582b1db40e6e66d53972027",
+      "proposal_id": "projected_dense_detail_endpoint",
+      "proposal": "ITERATION_074.md",
+      "config": "configs/iteration074.json",
+      "outputs": ["postoperative_image", "SIA_magnitude", "SIA_axis"],
+      "status": "preregistered",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
       "paired_validation_freeze": ["073", "074"]
     }
   ],
