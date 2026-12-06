@@ -2216,12 +2216,12 @@
     "temporary_checkpoint_trials": [
       "071",
       "071_1",
-      "071_2"
+      "071_2",
+      "071_3"
     ],
-    "latest_completed_trial": "071_1",
-    "active_trial": "071_2",
+    "latest_completed_trial": "071_2",
+    "active_trial": "071_3",
     "queued_trials": [
-      "071_3",
       "072",
       "073",
       "074",
@@ -7208,12 +7208,14 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_071_2.md",
       "config": "configs/tuning/071_2.json",
       "test_evaluated": false,
       "source_commit": "cb3dec71c202e35edd1df2eb2efc81ad4b4cfa56",
-      "recipe_commit": "ea8e1d935d8f53b5a76d10e073a158eca097e816"
+      "recipe_commit": "ea8e1d935d8f53b5a76d10e073a158eca097e816",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "071_3",
@@ -7229,7 +7231,7 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "proposal": "TUNING_071_3.md",
       "config": "configs/tuning/071_3.json",
       "test_evaluated": false,
