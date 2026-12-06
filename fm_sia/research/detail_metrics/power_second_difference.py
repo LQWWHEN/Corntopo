@@ -63,7 +63,9 @@ def score_eye(corrections, residual, common, step):
     means = np.stack([fields[:,:,region].mean(axis=(1,2)) if np.any(region) else np.full((len(pred),len(TERMS)),np.nan)
                       for region in regions])
     r,a,c,e = np.moveaxis(means,-1,0)
-    margin = 1e-15 + 2e-13 * (r+a+2*abs(c))
+    # Account for rounding across two directional terms per supported center.
+    rounding = 16*np.finfo(np.float64).eps * (2*counts[:,None]+2)
+    margin = 1e-15 + rounding * (r+a+2*abs(c)+e)
     if np.any(abs(r+a-2*c-e) > margin):
         raise ValueError('The direct and expanded squared errors disagree')
     return means,counts
