@@ -1639,14 +1639,20 @@
       ],
       "tuning_trial_limit": 5,
       "tuning_trials_used": 0,
-      "status": "validation_running",
+      "status": "validation_audited_test_pending",
       "test_evaluated": false,
       "test_reporting_required": true,
       "source_commit": "47881be914fcd2a1ebe5b8ef55c439bb4358e007",
       "source_audit": "PASS",
       "start_after_group_test": "068",
       "start_after_historical_reproduction": "046",
-      "launch_utc": "2026-12-06T00:46:41.164849+00:00"
+      "launch_utc": "2026-12-06T00:46:41.164849+00:00",
+      "audit": "PASS",
+      "validation_gate_passed": false,
+      "near_eligible": false,
+      "eligible_for_group_selection": false,
+      "group_closed": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "070",
@@ -1719,15 +1725,23 @@
       "proposal_id": "masked_haar_endpoint",
       "proposal": "ITERATION_073.md",
       "config": "configs/iteration073.json",
-      "outputs": ["postoperative_image", "SIA_magnitude", "SIA_axis"],
-      "status": "preregistered",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
-      "paired_validation_freeze": ["073", "074"],
+      "paired_validation_freeze": [
+        "073",
+        "074"
+      ],
       "source_commit": "9cfae09e3ef7e1705582b1db40e6e66d53972027",
-      "source_audit": "PASS"
+      "source_audit": "PASS",
+      "start_after_group_test": "072"
     },
     {
       "id": "074",
@@ -1736,13 +1750,23 @@
       "proposal_id": "projected_dense_detail_endpoint",
       "proposal": "ITERATION_074.md",
       "config": "configs/iteration074.json",
-      "outputs": ["postoperative_image", "SIA_magnitude", "SIA_axis"],
-      "status": "preregistered",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
-      "paired_validation_freeze": ["073", "074"]
+      "paired_validation_freeze": [
+        "073",
+        "074"
+      ],
+      "source_commit": "6b9bc7585d07878981b7447a692060aa0b0130e7",
+      "source_audit": "PASS",
+      "start_after_group_validation_freeze": "073"
     }
   ],
   "artifact_policy": {
@@ -1930,26 +1954,28 @@
     "completed_through": "068",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
-    "active_experiment_jobs": 1,
+    "active_experiment_jobs": 0,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "072",
+    "next_new_proposal": "074",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
       "069"
     ],
-    "latest_completed_trial": "068",
-    "active_trial": "069",
+    "latest_completed_trial": "069",
+    "active_trial": null,
     "queued_trials": [
       "070",
       "071",
-      "072"
+      "072",
+      "073",
+      "074"
     ],
-    "waiting_for_group": null,
+    "waiting_for_group": "069",
     "last_authorized_new_iteration": null,
     "final_report_model": "012"
   },
