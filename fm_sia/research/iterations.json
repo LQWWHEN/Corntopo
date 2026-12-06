@@ -7241,6 +7241,7 @@
     "validation_metrics": "detail_metrics/README.md",
     "individual_regression": "individual_controls/validate_residual.py",
     "translation": "translation_controls/evaluate.py",
-    "sia_regression": "sia_regression/validate_tabular.py"
+    "sia_regression": "sia_regression/validate_tabular.py",
+    "patient_weighted_correction_gain": "detail_metrics/CORRECTION_BENEFIT.md"
   }
 }

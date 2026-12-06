@@ -81,4 +81,6 @@ python fm_sia/research/detail_metrics/score_perceptual_fold.py fold.npz
 
 ## 历史方案查重
 
+基础 FM-SIA、012 初始配置和图像 FNO 的冻结预测已在 Validation 和 Test 上完成逐患者误差分解。在同一眼的共同有效域上，同时度量修正方向与实际变化的内积、修正幅度和净平方误差降幅。按患者等权统计误差下降比例，并以去除各折最大贡献者后的均值检查总体改善的集中程度。[逐患者修正评分](CORRECTION_BENEFIT.md)
+
 013 使用训练时分环低阶角向监督，019 使用有效邻边速度梯度目标，046 积分相对于术前的全部变化。此处的配对指标和失真对照用于评价输出端图像，新实验的结构和训练目标由对应迭代登记。[013](../ITERATION_013.md) · [019](../ITERATION_019.md) · [046](../ITERATION_046.md)
