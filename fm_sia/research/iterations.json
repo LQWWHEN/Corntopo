@@ -1756,7 +1756,18 @@
       ],
       "source_commit": "9cfae09e3ef7e1705582b1db40e6e66d53972027",
       "source_audit": "PASS",
-      "start_after_group_test": "072"
+      "start_after_group_test": "072",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        }
+      ]
     },
     {
       "id": "074",
@@ -1781,7 +1792,18 @@
       ],
       "source_commit": "6b9bc7585d07878981b7447a692060aa0b0130e7",
       "source_audit": "PASS",
-      "start_after_group_validation_freeze": "073"
+      "start_after_group_validation_freeze": "073",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        }
+      ]
     },
     {
       "id": "075",
@@ -1810,7 +1832,24 @@
       "source_commit": "b20ed63af1cfc87a74c8162c86ec4d20bd304d51",
       "source_audit": "PASS",
       "start_after_group_test": "074",
-      "start_after_independent_test": "012_neutral_pair"
+      "start_after_independent_test": "012_neutral_pair",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lr": 0.0003
+        }
+      ]
     },
     {
       "id": "076",
@@ -1838,7 +1877,24 @@
       "primary_versus": "initial_matching_recipe",
       "source_commit": "b20ed63af1cfc87a74c8162c86ec4d20bd304d51",
       "source_audit": "PASS",
-      "start_after_group_validation_freeze": "075"
+      "start_after_group_validation_freeze": "075",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lr": 0.0003
+        }
+      ]
     },
     {
       "id": "077",
@@ -1866,7 +1922,24 @@
       "primary_versus": "initial_matching_recipe",
       "source_commit": "b20ed63af1cfc87a74c8162c86ec4d20bd304d51",
       "source_audit": "PASS",
-      "start_after_group_validation_freeze": "076"
+      "start_after_group_validation_freeze": "076",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lr": 0.0003
+        }
+      ]
     }
   ],
   "artifact_policy": {
