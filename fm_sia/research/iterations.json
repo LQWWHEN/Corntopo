@@ -7372,7 +7372,8 @@
     "translation": "translation_controls/evaluate.py",
     "sia_regression": "sia_regression/validate_tabular.py",
     "patient_weighted_correction_gain": "detail_metrics/CORRECTION_BENEFIT.md",
-    "paired_spatial_frequency": "detail_metrics/RESIDUAL_FREQUENCY.md"
+    "paired_spatial_frequency": "detail_metrics/RESIDUAL_FREQUENCY.md",
+    "paired_power_second_difference": "detail_metrics/POWER_SECOND_DIFFERENCE.md"
   },
   "historical_test_reproductions": [
     {
