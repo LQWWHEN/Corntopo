@@ -1689,6 +1689,24 @@
       "source_commit": "cb3dec71c202e35edd1df2eb2efc81ad4b4cfa56",
       "source_audit": "PASS",
       "start_after_group_test": "070"
+    },
+    {
+      "id": "072",
+      "parent": "071",
+      "parent_source_commit": "cb3dec71c202e35edd1df2eb2efc81ad4b4cfa56",
+      "proposal_id": "conditional_shortcut_field_map",
+      "proposal": "ITERATION_072.md",
+      "config": "configs/iteration072.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "preregistered",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true
     }
   ],
   "artifact_policy": {

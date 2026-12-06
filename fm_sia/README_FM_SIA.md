@@ -182,6 +182,8 @@ python cddpm/predict.py --checkpoint cddpm/results/FRONT/fm_sia_fusion/CA/fold_0
 
 使用 `--symmetric_residual_flow` 时，外层训练折的全部眼用于拟合图像归一化、临床统计量和 SIA 统计量。种子 71 固定分配的中心组提供 `术前图 + 平均变化` 中的配对平均变化。验证、测试和单例预测复用所选折的这两套统计。`normalization.json` 记录两组患者数、眼数和成员哈希。`predict.py` 输出该眼的确定性中心（`--samples 1`），模型的独立分布抽样入口另行生成成对残差。
 
+使用 `--shortcut_field_flow` 时，外层训练折的全部术前术后配对共同提供平均变化图，每只训练眼同时监督预测中心和有限时间流映射。数据加载沿用外层训练折归一化，模型在屈光度单位下计算图像和 SIA 向量损失。验证、测试和 `predict.py` 使用其确定性中心（`--samples 1`），正式点预测的 ODE 步数为零。概率推断单独使用模型的有限时间映射入口。
+
 ## 验证范围
 
 ```bash
