@@ -1,0 +1,90 @@
+{
+  "folds": [
+    1,
+    2,
+    3
+  ],
+  "fields": [
+    "pre_age_years",
+    "pre_GENERAL DATA_Cornea Front Astig",
+    "pre_GENERAL DATA_K Max (Front)",
+    "pre_GENERAL DATA_Pachy Min"
+  ],
+  "additional_fields": [
+    "pre_GENERAL DATA_Pachy Apex",
+    "pre_GENERAL DATA_Pachy Min X",
+    "pre_GENERAL DATA_Pachy Min Y"
+  ],
+  "box_pixels": 8,
+  "pca_rank_per_block": 12,
+  "ridge_penalty_per_row": 0.2,
+  "stable_axis_D": 0.1,
+  "arms": [
+    "PM",
+    "A",
+    "B",
+    "C",
+    "D",
+    "S_A",
+    "S_B"
+  ],
+  "contrasts": [
+    [
+      "B",
+      "A"
+    ],
+    [
+      "C",
+      "A"
+    ],
+    [
+      "D",
+      "B"
+    ],
+    [
+      "D",
+      "C"
+    ],
+    [
+      "C",
+      "S_A"
+    ],
+    [
+      "D",
+      "S_B"
+    ],
+    [
+      "S_A",
+      "A"
+    ],
+    [
+      "S_B",
+      "B"
+    ]
+  ],
+  "primary_contrasts": [
+    [
+      "B",
+      "A"
+    ],
+    [
+      "C",
+      "S_A"
+    ],
+    [
+      "D",
+      "S_B"
+    ]
+  ],
+  "primary_metrics": [
+    "MAE",
+    "SIA_MAE",
+    "Vector_RMSE",
+    "Axis_ge_0p1D_MAE_deg"
+  ],
+  "bootstrap": {
+    "seed": 66073,
+    "repetitions": 2000,
+    "unit": "patient"
+  }
+}
