@@ -1795,7 +1795,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -1806,7 +1806,11 @@
         "077"
       ],
       "transport_power_endpoint": "transport",
-      "primary_versus": "initial_matching_recipe"
+      "primary_versus": "initial_matching_recipe",
+      "source_commit": "b20ed63af1cfc87a74c8162c86ec4d20bd304d51",
+      "source_audit": "PASS",
+      "start_after_group_test": "074",
+      "start_after_independent_test": "012_neutral_pair"
     },
     {
       "id": "076",
@@ -1820,7 +1824,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -1831,7 +1835,10 @@
         "077"
       ],
       "transport_power_endpoint": "linear",
-      "primary_versus": "initial_matching_recipe"
+      "primary_versus": "initial_matching_recipe",
+      "source_commit": "b20ed63af1cfc87a74c8162c86ec4d20bd304d51",
+      "source_audit": "PASS",
+      "start_after_group_validation_freeze": "075"
     },
     {
       "id": "077",
@@ -1845,7 +1852,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -1856,7 +1863,10 @@
         "077"
       ],
       "transport_power_endpoint": "additive",
-      "primary_versus": "initial_matching_recipe"
+      "primary_versus": "initial_matching_recipe",
+      "source_commit": "b20ed63af1cfc87a74c8162c86ec4d20bd304d51",
+      "source_audit": "PASS",
+      "start_after_group_validation_freeze": "076"
     }
   ],
   "artifact_policy": {
@@ -2064,7 +2074,10 @@
       "071_3",
       "072",
       "073",
-      "074"
+      "074",
+      "075",
+      "076",
+      "077"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
