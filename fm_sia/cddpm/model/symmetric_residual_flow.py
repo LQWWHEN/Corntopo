@@ -34,15 +34,23 @@ class ResidualCondition(NamedTuple):
 class CenterOperator(ConditionalFNO):
     """Reuse the 066 projections and Fourier core for a single static correction."""
 
-    def __init__(self, args):
+    def __init__(self, args, out_channels=1):
         super().__init__(modes=args.fno_modes, hidden_channels=args.fno_hidden_channels,
-                         n_layers=args.fno_layers, domain_padding=args.fno_domain_padding)
+                         n_layers=args.fno_layers, domain_padding=args.fno_domain_padding,
+                         out_channels=out_channels)
         del self.time_emb, self.time_projection
         self.clinical_fusion = ClinicalFusion(64, args.clinical_embed_dim, 'film')
 
     def forward(self, reference, features, embedding):
         spatial = self.clinical_fusion(self.project_features(features), embedding, None)
         return self.velocity(torch.cat((reference, spatial), dim=1)), spatial
+
+
+def native_axial_moments(deep, known):
+    coverage = F.adaptive_avg_pool2d(known.to(deep), deep.shape[-2:])
+    weights = axial_weights(deep)[None] * coverage
+    weights = weights / weights.abs().sum((-2, -1), keepdim=True).clamp_min(1e-8)
+    return torch.einsum('bchw,bkhw->bkc', deep, weights).flatten(1)
 
 
 class FourierCenter(nn.Module):
@@ -64,11 +72,7 @@ class FourierCenter(nn.Module):
         reference = torch.where(known, pre + self.mean_change, 0.)
         correction, spatial = self.operator(reference, features, embedding)
         center_image = torch.where(known, reference + correction, 0.)
-        deep = features[-1]
-        coverage = F.adaptive_avg_pool2d(known.to(deep), deep.shape[-2:])
-        weights = axial_weights(deep)[None] * coverage
-        weights = weights / weights.abs().sum((-2, -1), keepdim=True).clamp_min(1e-8)
-        moments = torch.einsum('bchw,bkhw->bkc', deep, weights).flatten(1)
+        moments = native_axial_moments(features[-1], known)
         center_q = self.sia(torch.cat((moments, embedding), dim=1))
         return ResidualCondition(center_image, center_q, known, spatial, embedding)
 

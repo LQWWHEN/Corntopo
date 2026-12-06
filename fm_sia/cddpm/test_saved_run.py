@@ -146,6 +146,13 @@ def selected_only_run(run_dir, output_dir, device):
         data = make_dataset(args, df, fold['test'], stats)
         best_dir = dest/'test_results/best'
         scores = evaluate(model, make_loader(data, args, target), target, args, stats, best_dir, partition='test')
+        if config.get('clinical_mixture_endpoint', False):
+            from model.clinical_mixture_endpoint import IMAGE_POINT_RULE, SIA_POINT_RULE
+            evaluation = read(best_dir/'evaluation.json')
+            if (evaluation.get('clinical_mixture_endpoint'), evaluation.get('point_sampling'),
+                evaluation.get('SIA_point_estimator'), evaluation.get('point_ode_steps')) != (
+                    True, IMAGE_POINT_RULE, SIA_POINT_RULE, 0):
+                raise ValueError('Frozen Test did not use the clinical mixture marginal point protocol')
         if sha256(path) != verified['checkpoint_sha256']:
             raise ValueError('Checkpoint changed during frozen testing')
         scores_path = best_dir.parent/'best.json'

@@ -10,7 +10,7 @@ from model.unet import ClinicalConditionEncoder, ClinicalFusion, TimeEmbedding
 class ConditionalFNO(OperatorModule):
     def __init__(self, clinical_dim=0, clinical_embed_dim=128, fusion_method='none',
                  modes=(32,32), hidden_channels=64, n_layers=4, domain_padding=.05,
-                 u_shaped=False):
+                 u_shaped=False, out_channels=1):
         super().__init__()
         self.sia_interaction = None
         self.time_emb = TimeEmbedding(discrete=False)
@@ -37,7 +37,7 @@ class ConditionalFNO(OperatorModule):
                 nn.init.zeros_(self.clinical_fusion.attention.out_proj.bias)
         self.time_projection = nn.Linear(512,64)
         self.condition_projection = nn.ModuleList(nn.Conv2d(c,16,1) for c in (128,256,512,512))
-        self.fno = FNO(n_modes=tuple(modes),in_channels=65,out_channels=1,
+        self.fno = FNO(n_modes=tuple(modes),in_channels=65,out_channels=out_channels,
                        hidden_channels=hidden_channels,n_layers=n_layers,
                        domain_padding=domain_padding,domain_padding_mode='symmetric')
         if u_shaped:

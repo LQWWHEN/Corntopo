@@ -121,6 +121,8 @@ def get_args(argv=None):
                    help='Fit a shared conditional FNO with one native transport, linear or additive power endpoint')
     p.add_argument('--graph_flow_endpoint', choices=['none', 'geodesic', 'flat'], default='none',
                    help='Fit a local conditional flow on matched geodesic or flat FRONT graphs')
+    p.add_argument('--clinical_mixture_endpoint', action='store_true',
+                   help='Fit a physical SIA mixture and analytically marginalize its FRONT image response')
     p.add_argument('--image_local_residual', action='store_true',
                    help='Add a preoperative-mask mean-free two-scale local CNN to conditional FNO velocity')
     p.add_argument('--sia_radial_contrast', action='store_true',
@@ -234,6 +236,26 @@ def check_args(a):
     haar_endpoint = getattr(a, 'masked_haar_endpoint', 'none') != 'none'
     transport_endpoint = getattr(a, 'transport_power_endpoint', 'none') != 'none'
     graph_flow_endpoint = getattr(a, 'graph_flow_endpoint', 'none') != 'none'
+    mixture_endpoint = getattr(a, 'clinical_mixture_endpoint', False)
+    if mixture_endpoint:
+        from case_context import CASE_FIELDS
+        if (a.model != 'fm_sia' or a.sia_mode != 'vector' or a.sia_prediction != 'flow'
+                or a.image_backbone != 'power_change_fno' or not a.mean_change_reference
+                or any((case_context_flow, symmetric_flow, shortcut_flow, haar_endpoint, transport_endpoint,
+                        graph_flow_endpoint, a.preop_vector_source, a.center_sia_by_eye, a.zero_induced_source,
+                        a.transported_radius, a.subtract_source_velocity, a.optical_sia_velocity,
+                        a.optical_sia_residual, a.sia_velocity_coupling, a.sia_spatial_conditioning,
+                        a.image_gradient_weight, a.image_harmonic_weight, a.image_local_residual))
+                or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.image_size != 128
+                or a.eye_frame != 'native' or a.augmentation != 'none' or a.conditions != CASE_FIELDS
+                or a.fusion_method != 'film' or a.sia_feature_fusion != 'lab' or a.image_loss_units != 'diopter'
+                or a.reconstruction_domain != 'valid' or a.loss_balance != 'fixed' or a.ode_solver != 'euler'
+                or a.eval_samples != 1 or a.sample_steps != 1 or a.use_ema or a.sia_ref != 1
+                or a.axis_loss_min_magnitude != .1 or a.best_metric != 'MAE'
+                or not math.isfinite(a.lambda_sia) or a.lambda_sia <= 0 or a.lambda_vector != 1
+                or a.polar_ablation != 'none'):
+            raise ValueError('Clinical mixture endpoint requires native four-field FRONT power-change FNO, '
+                             'a full training-fold reference, physical losses and one MAE-selected point')
     if graph_flow_endpoint:
         from case_context import CASE_FIELDS
         if (a.model != 'fm_sia' or a.sia_mode != 'vector' or a.sia_prediction != 'flow'
@@ -520,13 +542,13 @@ def check_args(a):
                        'moment_routed_fno', 'aperture_fno')
                        or (a.image_backbone == 'power_change_fno'
                            and not (case_context_flow or symmetric_flow or shortcut_flow or haar_endpoint
-                                    or transport_endpoint)))
+                                    or transport_endpoint or mixture_endpoint)))
     if polar_operator and (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct'):
         raise ValueError(f'{a.image_backbone} requires polar-direct FM-SIA')
     if a.image_backbone in ('fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno', 'moment_routed_fno', 'aperture_fno', 'power_change_fno') and (min(*a.fno_modes,a.fno_hidden_channels,a.fno_layers)<1
                                      or not math.isfinite(a.fno_domain_padding) or a.fno_domain_padding<0):
         raise ValueError('Invalid conditional FNO dimensions or padding')
-    if a.image_loss_units == 'diopter' and not (haar_endpoint or transport_endpoint or graph_flow_endpoint) and (a.model != 'fm_sia' or a.sia_prediction != 'axial_direct'
+    if a.image_loss_units == 'diopter' and not (haar_endpoint or transport_endpoint or graph_flow_endpoint or mixture_endpoint) and (a.model != 'fm_sia' or a.sia_prediction != 'axial_direct'
                                            or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT']):
         raise ValueError('Diopter image loss requires axial_direct FM-SIA with FRONT maps')
     if a.sia_feature_fusion == 'preop_frame' and (a.sia_prediction != 'axial_direct' or not set(PRE_VECTOR).issubset(a.conditions)):
@@ -631,6 +653,9 @@ def resolve_device(name, cpu_threads=2):
 
 
 def build_model(args, stats=None):
+    if getattr(args, 'clinical_mixture_endpoint', False):
+        from model.clinical_mixture_endpoint import ClinicalMixtureEndpoint
+        return ClinicalMixtureEndpoint(args, stats)
     if getattr(args, 'graph_flow_endpoint', 'none') != 'none':
         from model.graph_flow_endpoint import GraphFlowEndpoint
         return GraphFlowEndpoint(args, stats)
@@ -912,7 +937,8 @@ def saved_config_value(config, key):
     if key == 'sia_radial_contrast' and key not in config:
         return False
     if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow', 'supervised_function_basis',
-               'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow') and key not in config:
+               'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
+               'clinical_mixture_endpoint') and key not in config:
         return False
     if key == 'image_gradient_weight' and key not in config:
         return 0.
@@ -1197,6 +1223,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
         haar_endpoint = getattr(args, 'masked_haar_endpoint', 'none')
         transport_endpoint = getattr(args, 'transport_power_endpoint', 'none')
         graph_flow_endpoint = getattr(args, 'graph_flow_endpoint', 'none')
+        mixture_endpoint = getattr(model, 'uses_clinical_mixture_endpoint', False)
         fixed_endpoint = haar_endpoint != 'none' or transport_endpoint != 'none'
         fixed_center = symmetric_flow or shortcut_flow or fixed_endpoint
         point_protocol = dict(point_sampling='deterministic center', point_ode_steps=0) if fixed_center else {}
@@ -1213,6 +1240,10 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
             point_protocol.update(graph_flow_endpoint=graph_flow_endpoint,
                                   point_sampling='mean of four label-seeded image trajectories',
                                   point_ode_steps=model.sample_steps, sia_sample_semantics='repeated physical point vector')
+        if mixture_endpoint:
+            from model.clinical_mixture_endpoint import IMAGE_POINT_RULE, SIA_POINT_RULE
+            point_protocol.update(clinical_mixture_endpoint=True, point_sampling=IMAGE_POINT_RULE,
+                                  point_ode_steps=0, sia_sample_semantics='one deterministic physical point vector')
         pd.DataFrame(rows).to_csv(output_dir/'predictions.csv', index=False, encoding='utf-8-sig')
         json_save(output_dir/'metrics.json', metrics)
         json_save(output_dir/'evaluation.json', dict(samples=count, ssim_valid_images=acc.ssim_count,
@@ -1244,7 +1275,8 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
             axis_reliability_scale=getattr(args, 'axis_reliability_scale', 0.),
             axis_protocol=dict(period_degrees=180, zero_epsilon_D=1e-8, stable_gt_threshold_D=.1,
                 undefined_prediction_penalty_degrees=90, vector_for_axis='mean predicted physical vector'),
-            SIA_point_estimator=('norm and axis of the preoperative physical vector head' if graph_flow_endpoint != 'none'
+            SIA_point_estimator=(SIA_POINT_RULE if mixture_endpoint
+                                 else 'norm and axis of the preoperative physical vector head' if graph_flow_endpoint != 'none'
                                  else 'norm and axis of the deterministic endpoint vector' if fixed_endpoint
                                  else 'norm and axis of the deterministic center vector' if fixed_center
                                  else 'norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
@@ -1262,6 +1294,8 @@ def run_config(args):
     config = vars(args).copy()
     if config.get('graph_flow_endpoint') == 'none':
         del config['graph_flow_endpoint']
+    if not config.get('clinical_mixture_endpoint'):
+        config.pop('clinical_mixture_endpoint', None)
     return config
 
 
@@ -1443,6 +1477,9 @@ def run_fold(args, df, fold, device):
         if getattr(args, 'mean_change_reference', False) and not symmetric_flow:
             from dataloader import fit_mean_power_change
             stats['image']['mean_change'] = fit_mean_power_change(args, fold['train'], stats['image']['scale'])
+        if getattr(args, 'clinical_mixture_endpoint', False):
+            from model.clinical_mixture_endpoint import fit_sia_rbf_mean
+            stats['sia_rbf_mean'] = fit_sia_rbf_mean(df, fold['train'], args.sia_columns)
         if args.image_backbone == 'joint_function_flow':
             from model.joint_function_flow import fit_function_stats
             stats['function_flow'] = fit_function_stats(args, fold['train'], stats['image'],
