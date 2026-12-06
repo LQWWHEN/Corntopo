@@ -7341,5 +7341,49 @@
     "translation": "translation_controls/evaluate.py",
     "sia_regression": "sia_regression/validate_tabular.py",
     "patient_weighted_correction_gain": "detail_metrics/CORRECTION_BENEFIT.md"
-  }
+  },
+  "historical_test_reproductions": [
+    {
+      "historical_id": "001",
+      "independent_run": "001_independent_test_20261206_v1",
+      "status": "queued",
+      "method": "ALL_CONFIGURATION_TESTS.md"
+    },
+    {
+      "historical_id": "003",
+      "independent_run": "003_independent_test_20261206_v1",
+      "status": "queued",
+      "method": "ALL_CONFIGURATION_TESTS.md"
+    },
+    {
+      "historical_id": "019",
+      "independent_run": "019_independent_test_20261206_v1",
+      "status": "queued",
+      "method": "ALL_CONFIGURATION_TESTS.md"
+    },
+    {
+      "historical_id": "046",
+      "independent_run": "046_independent_test_20261206_v1",
+      "status": "independent_test_verified_weights_cleaned",
+      "method": "ALL_CONFIGURATION_TESTS.md"
+    },
+    {
+      "historical_id": "012/neutral_radius",
+      "independent_run": "012_neutral_pair_independent_test_20261206_v1",
+      "status": "queued",
+      "method": "PAPER_ABLATION_012.md"
+    },
+    {
+      "historical_id": "012/neutral_phase",
+      "independent_run": "012_neutral_pair_independent_test_20261206_v1",
+      "status": "queued",
+      "method": "PAPER_ABLATION_012.md"
+    },
+    {
+      "historical_id": "054",
+      "independent_run": "054_native_independent_test_v1",
+      "status": "queued",
+      "method": "PAPER_ABLATION_012.md"
+    }
+  ]
 }
