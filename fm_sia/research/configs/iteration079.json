@@ -1,0 +1,28 @@
+{
+  "sia_prediction": "flow",
+  "sia_feature_fusion": "lab",
+  "image_loss_units": "diopter",
+  "image_backbone": "graph_flow",
+  "sia_mode": "vector",
+  "lambda_sia": 1.0,
+  "sia_ref": 1.0,
+  "loss_balance": "fixed",
+  "augmentation": "none",
+  "fusion_method": "film",
+  "conditions": [
+    "pre_age_years",
+    "pre_GENERAL DATA_Cornea Front Astig",
+    "pre_GENERAL DATA_K Max (Front)",
+    "pre_GENERAL DATA_Pachy Min"
+  ],
+  "eye_frame": "native",
+  "strict_determinism": true,
+  "save_checkpoints": true,
+  "mean_change_reference": true,
+  "lambda_vector": 1.0,
+  "eval_samples": 4,
+  "sample_steps": 16,
+  "lr": 0.0001,
+  "ode_solver": "euler",
+  "graph_flow_endpoint": "flat"
+}

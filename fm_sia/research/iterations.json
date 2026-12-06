@@ -1940,6 +1940,76 @@
           "lr": 0.0003
         }
       ]
+    },
+    {
+      "id": "078",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "visible_geodesic_graph_flow",
+      "proposal": "ITERATION_078.md",
+      "config": "configs/iteration078.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "preregistered",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "paired_validation_freeze": [
+        "078",
+        "079"
+      ],
+      "graph_flow_endpoint": "geodesic",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        }
+      ],
+      "primary_versus": "initial_matching_recipe"
+    },
+    {
+      "id": "079",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "degree_matched_flat_graph_flow",
+      "proposal": "ITERATION_079.md",
+      "config": "configs/iteration079.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "preregistered",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "paired_validation_freeze": [
+        "078",
+        "079"
+      ],
+      "graph_flow_endpoint": "flat",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        }
+      ],
+      "primary_versus": "initial_matching_recipe"
     }
   ],
   "artifact_policy": {
@@ -2134,7 +2204,7 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "077",
+    "next_new_proposal": "079",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
       "071",
