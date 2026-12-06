@@ -1,0 +1,19 @@
+# Who benefits from a predicted power-map correction
+
+This archive study measures postoperative FRONT map error relative to the same eye’s preoperative map plus its training-fold mean paired change, `P+M`. The fixed sources are basic FM-SIA (`000`), the initial `012` configuration, and the original image-only FNO baseline. Their archived prediction selection and patient partitions are inherited. No candidate, threshold, input domain, or analysis endpoint depends on Test scores.
+
+For an eye, `d = prediction − (P+M)` and `r = observed postoperative map − (P+M)`. Take means over that eye’s native 128×128 pre/post common valid pixels. The paired net reduction in MSE is `G = 2 mean(d*r) − mean(d²)`, in D². The correction is assigned to exactly one group in this order.
+
+1. **Zero** if `mean(d²) = 0` in float64.
+2. **Nonpositive alignment** if the correction is nonzero and `mean(d*r) ≤ 0`, including a nonzero orthogonal correction.
+3. **Overshoot** if `mean(d*r) > 0` and `G` is below minus the numeric tolerance. The correction points along an improving direction at a small scale, while the submitted size increases error.
+4. **Improvement** if `mean(d*r) > 0` and `G` exceeds the numeric tolerance.
+5. **Positive-direction tie** if `mean(d*r) > 0` and `|G|` is within the numeric tolerance.
+
+The per-eye numeric tolerance is the larger of `10⁻¹² D²` and `64 × eps_float64` times the largest of the reference MSE, prediction MSE, twice the absolute alignment, and the correction MSE. Independently verify that subtraction of the two MSEs gives the same `G` within this tolerance. Benefit and harm rates combine the corresponding categories. Also report the fraction of patients whose own mean `G` is greater than `10⁻¹² D²` or less than `−10⁻¹² D²`. A patient with eyes on opposite sides of zero can have different eye-category and patient-mean results.
+
+Give each eye equal weight within its patient. Within each fold, give patients equal weight and compute skill as the patient-average `G` divided by the patient-average reference MSE. Combine folds with equal weight. Report mean alignment, correction energy, net gain and skill, the five eye-category rates, and patient-mean benefit and harm. Also report descriptive concentration by fold and its equal-fold mean. These include the median patient gain, gross positive and negative contributions per patient, the share of gross positive gain from the top `ceil(n_patients/10)` patients, and mean gain after removing the highest gain and after removing the top tenth. Concentration uses the same absolute tolerance for classifying signed patient contributions. The sensitivity summaries describe which patients contribute to the mean and carry no patient identifiers.
+
+Use 2,000 percentile cluster bootstrap draws with seed 78, separately for Validation and Test. Resample distinct patients within the partition, applying the same multiplicities to all eyes, folds in which the same patient appears, and three models. Recompute fold means and then average folds in each draw. Drop draws lacking a fold. Report 95% intervals around the main gain, rates and skill, and paired differences for `012 − 000` and `FNO − 000`. These intervals condition on the frozen trained models and folds. They do not address model retraining variation or independent generalization to new devices.
+
+Both partitions use the same existing full-training-fold normalized mean-change map from `066`, converted to diopters with its original scale. Verify reference power, coverage and the historical image archive identity before scoring. Archive-derived MAE, PSNR, SSIM and RMSE on the common valid domain and the previous high-pass RMSE are retained as descriptors. Validation and Test are reported separately. The gain concerns image reconstruction for a particular eye relative to `P+M`. It neither measures clinical benefit nor supplies a change to the joint task’s SIA magnitude and axis assessment.
