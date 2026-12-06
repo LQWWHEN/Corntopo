@@ -7073,6 +7073,7 @@
     }
   },
   "post065_controls": {
+    "geometry_flow_window_support": "graph_flow/README.md",
     "preoperative_axis_atlas": "individual_controls/PREOPERATIVE_AXIS_ATLAS.md",
     "validation_metrics": "detail_metrics/README.md",
     "individual_regression": "individual_controls/validate_residual.py",
