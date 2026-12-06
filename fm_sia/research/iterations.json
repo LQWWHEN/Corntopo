@@ -1709,7 +1709,24 @@
       "near_eligible": false,
       "eligible_for_group_selection": true,
       "group_closed": false,
-      "checkpoint_state": "temporary_pending_all_config_tests"
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 0.25
+        },
+        {
+          "lambda_sia": 2.0
+        }
+      ]
     },
     {
       "id": "072",
