@@ -1953,7 +1953,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -1974,7 +1974,11 @@
           "lambda_sia": 0.5
         }
       ],
-      "primary_versus": "initial_matching_recipe"
+      "primary_versus": "initial_matching_recipe",
+      "source_commit": "539d49485a5cf18164b3d4b2d1885ebb9d6c789b",
+      "source_audit": "PASS",
+      "start_after_independent_test": "001",
+      "start_after_group_test": "077"
     },
     {
       "id": "079",
@@ -1988,7 +1992,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2009,7 +2013,10 @@
           "lambda_sia": 0.5
         }
       ],
-      "primary_versus": "initial_matching_recipe"
+      "primary_versus": "initial_matching_recipe",
+      "source_commit": "539d49485a5cf18164b3d4b2d1885ebb9d6c789b",
+      "source_audit": "PASS",
+      "start_after_group_validation_freeze": "078"
     }
   ],
   "artifact_policy": {
@@ -2220,7 +2227,9 @@
       "074",
       "075",
       "076",
-      "077"
+      "077",
+      "078",
+      "079"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
