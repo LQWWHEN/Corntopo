@@ -8207,5 +8207,14 @@
       "test"
     ],
     "method": "detail_metrics/residual_skill_components.py"
+  },
+  "meridian_coordinate_audit": {
+    "status": "synthetic_geometry_checked",
+    "reference": "detail_metrics/MERIDIAN_CONVENTION.md",
+    "reinterpreted": [
+      "007",
+      "018"
+    ],
+    "unchanged_scores": true
   }
 }
