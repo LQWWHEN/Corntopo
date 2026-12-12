@@ -2090,7 +2090,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "fixed_awaiting_remote_audit",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2113,7 +2113,7 @@
         }
       ],
       "source_commit": "746a302f76923e8f3e80c59ded724d83022221ec",
-      "source_audit": "pending",
+      "source_audit": "PASS",
       "start_after_group_test": "079",
       "start_after_historical_reproduction": "019_migrated",
       "initial_attempt": {
@@ -2437,7 +2437,7 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "waiting_for_independent_reproduction",
+    "status": "training_validation",
     "date": "2026-12-13",
     "completed_through": "079",
     "private_summary_verified": true,
@@ -2450,12 +2450,13 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "080",
-    "checkpoint_file_count_status": "temporary_during_independent_reproduction",
-    "temporary_checkpoint_trials": [],
+    "checkpoint_file_count_status": "temporary_during_training",
+    "temporary_checkpoint_trials": [
+      "080"
+    ],
     "latest_completed_trial": "079",
-    "active_trial": null,
+    "active_trial": "080",
     "queued_trials": [
-      "080",
       "081",
       "082",
       "083"
@@ -7806,10 +7807,12 @@
     {
       "historical_id": "019",
       "independent_run": "019_independent_test_20261206_v2",
-      "status": "independent_reproduction_running",
+      "status": "independent_test_verified_weights_cleaned",
       "method": "ALL_CONFIGURATION_TESTS.md",
       "prior_attempt": "019_independent_test_20261206_v1",
-      "prior_dispatch": "blocked_before_training"
+      "prior_dispatch": "blocked_before_training",
+      "test_evaluated": true,
+      "checkpoint_files": 0
     },
     {
       "historical_id": "046",
