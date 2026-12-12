@@ -8165,5 +8165,36 @@
       "085",
       "086"
     ]
+  },
+  "native_replay_series": {
+    "plan_sha256": "59cbee0246cb6355acb3127849a0af4ca3158e408955bce755dfcac4fff20b66",
+    "status": "preregistered",
+    "order": [
+      "055",
+      "065",
+      "057",
+      "054_1",
+      "054_2",
+      "054_3",
+      "054_4",
+      "054_5",
+      "055_1",
+      "055_2",
+      "055_3",
+      "055_5",
+      "057_1",
+      "057_3",
+      "057_4",
+      "057_5",
+      "060_1",
+      "060_2",
+      "060_3",
+      "060_4",
+      "060_5"
+    ],
+    "source": "ALL_CONFIGURATION_TESTS.md",
+    "original_test": "missing",
+    "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
+    "test_after_alignment_only": true
   }
 }
