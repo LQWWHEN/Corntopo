@@ -34,13 +34,19 @@ def load_checkpoint(path, device='cpu', cpu_threads=2):
 
 @torch.no_grad()
 def predict_case(model, args, stats, device, pre_path, clinical_values, sample_id='case',
-                 samples=None, seed=None, context_mode='matched'):
+                 samples=None, seed=None, context_mode='matched', tomography_path=None):
     image = center_crop(np.load(pre_path, allow_pickle=False).astype(np.float32), args.image_size)
     mask = np.isfinite(image)
     if args.invalid_zero: mask &= image != 0
     if not mask.any(): raise ValueError('No valid preoperative pixels')
     normalized = (image-stats['image']['minimum'])/stats['image']['scale']
     pre = torch.from_numpy(np.where(mask, normalized, 0).astype(np.float32))[None,None].to(device)
+    tomography = None
+    if getattr(args, 'tomography', 'none') != 'none':
+        from model.tomography import encode_fields
+        if tomography_path is None:
+            raise ValueError('Provide this scan’s preoperative tomography with --tomography_path')
+        tomography = encode_fields(tomography_path, stats['tomography'], args.tomography, mask)[None].to(device)
     values = np.asarray(clinical_values, np.float32)
     if values.shape != (len(args.conditions),) or not np.isfinite(values).all():
         raise ValueError(f'Provide finite clinical values in this order: {args.conditions}')
@@ -88,6 +94,8 @@ def predict_case(model, args, stats, device, pre_path, clinical_values, sample_i
             if isinstance(model, JointFlowMatching):
                 pre_info = ({'pre_mask':torch.from_numpy(mask)[None,None].to(pre)}
                             if getattr(model, 'uses_preoperative_mask', False) else {})
+                if tomography is not None:
+                    pre_info['tomography'] = tomography
                 if context_mode == 'uniform':
                     from case_context import N_KEYS
                     pre_info['context_weights'] = pre.new_full((1, N_KEYS), 1 / N_KEYS)
@@ -154,6 +162,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint', required=True)
     p.add_argument('--pre', required=True)
+    p.add_argument('--tomography_path', help='Same-scan preoperative inverse posterior radius and thickness .npy')
     p.add_argument('--clinical', type=float, nargs='*', default=[])
     p.add_argument('--sample_id', default='case')
     p.add_argument('--samples', type=int, default=None)
@@ -164,7 +173,7 @@ def main():
     a=p.parse_args()
     model,args,stats,device=load_checkpoint(a.checkpoint,a.device)
     result,arrays=predict_case(model,args,stats,device,a.pre,a.clinical,a.sample_id,a.samples,a.seed,
-                               context_mode=a.context_mode)
+                               context_mode=a.context_mode, tomography_path=a.tomography_path)
     folder=Path(a.output_dir); folder.mkdir(parents=True,exist_ok=True)
     np.save(folder/'post_prediction_raw.npy',arrays['post_prediction_raw'])
     np.savez(folder/'prediction.npz',**arrays)

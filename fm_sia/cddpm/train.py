@@ -109,6 +109,8 @@ def get_args(argv=None):
                    help='Fit image directions explained by the preoperative features using ridge')
     p.add_argument('--mean_change_reference', action='store_true',
                    help='Integrate individual departures from the training-fold mean power change')
+    p.add_argument('--tomography', choices=['none', 'full', 'rings', 'support'], default='none',
+                   help='Preoperative posterior curvature and pachymetry conditioning')
     p.add_argument('--case_context_flow', action='store_true',
                    help='Integrate image and SIA residuals around a same-fold patient context')
     p.add_argument('--symmetric_residual_flow', action='store_true',
@@ -237,6 +239,12 @@ def check_args(a):
     transport_endpoint = getattr(a, 'transport_power_endpoint', 'none') != 'none'
     graph_flow_endpoint = getattr(a, 'graph_flow_endpoint', 'none') != 'none'
     mixture_endpoint = getattr(a, 'clinical_mixture_endpoint', False)
+    if getattr(a, 'tomography', 'none') != 'none':
+        if (a.model != 'fm_sia' or a.sia_mode != 'vector' or a.sia_prediction != 'polar_direct'
+                or a.image_backbone != 'power_change_fno' or not a.mean_change_reference
+                or a.eye_frame != 'native' or a.image_size != 128 or a.reconstruction_domain != 'valid'
+                or a.fusion_method != 'film' or a.loss_balance != 'fixed' or a.sia_aperture_moments):
+            raise ValueError('Tomography requires the native individual-change polar flow')
     if mixture_endpoint:
         from case_context import CASE_FIELDS
         if (a.model != 'fm_sia' or a.sia_mode != 'vector' or a.sia_prediction != 'flow'
@@ -683,7 +691,11 @@ def build_model(args, stats=None):
         return UnetNeuralOperator(in_channels=args.fno_in_channels, out_channels=args.fno_out_channels,
                                    hidden_channels=args.fno_hidden_channels)
     direct_sia = args.model == 'fm_sia' and getattr(args, 'sia_prediction', 'flow') in ('direct','axial_direct','polar_direct')
-    encoder = ConditionEncoder()
+    if getattr(args, 'tomography', 'none') != 'none':
+        from model.tomography import TomographyEncoder
+        encoder = TomographyEncoder()
+    else:
+        encoder = ConditionEncoder()
     image_backbone = getattr(args, 'image_backbone', 'unet')
     if image_backbone in ('fno', 'uno', 'fno_pyramid_control', 'axis_factorized_fno', 'cosine_operator', 'blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno', 'moment_routed_fno', 'aperture_fno', 'power_change_fno'):
         from model.conditional_fno import ConditionalFNO
@@ -904,6 +916,9 @@ def make_dataset(args, dataframe, labels, stats, training=False, references=None
         from model.preop_vector_source import crossfit_references
         references = crossfit_references(dataframe[dataframe.label_index.isin(labels)], args.sia_columns)
     paired = None
+    if getattr(args, 'tomography', 'none') != 'none':
+        from model.tomography import AttachTomography
+        paired = AttachTomography(args, stats['tomography'])
     if training and args.augmentation == 'spherical_shift':
         index = args.conditions.index(PRE_KMAX)
         paired = PairedSphericalShift(args.spherical_shift_D,stats['image']['scale'],index,clinical['std'][index])
@@ -940,6 +955,8 @@ def saved_config_value(config, key):
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
                'clinical_mixture_endpoint') and key not in config:
         return False
+    if key == 'tomography' and key not in config:
+        return 'none'
     if key == 'image_gradient_weight' and key not in config:
         return 0.
     if key == 'sia_spatial_conditioning' and key not in config:
@@ -995,6 +1012,8 @@ def forward_batch(model, batch, device, reconstruction_domain='valid'):
             return model(pre, post, clinical=clinical, mask=mask,
                          sia_magnitude=batch['sia_magnitude'].to(device))
         pre_info = {'pre_mask':batch['mask_pre'].to(device)} if getattr(model, 'uses_preoperative_mask', False) else {}
+        if 'tomography' in batch:
+            pre_info['tomography'] = batch['tomography'].to(device)
         if 'training_reference' in batch:
             reference = batch['training_reference']
             pre_info['training_reference'] = (reference if getattr(model, 'uses_case_context', False)
@@ -1086,6 +1105,8 @@ def sample_batch(model, batch, args, device, *, context_weights=None, reference_
                                 args.eval_seed, args.eval_samples)
     if isinstance(model, JointFlowMatching):
         pre_info = {'pre_mask':batch['mask_pre'].to(device)} if getattr(model, 'uses_preoperative_mask', False) else {}
+        if 'tomography' in batch:
+            pre_info['tomography'] = batch['tomography'].to(device)
         if context_diagnostic:
             pre_info.update(context_weights=context_weights, reference_only=reference_only)
         outputs = [model.sample(pre, clinical=clinical, noise=model.evaluation_source(
@@ -1292,6 +1313,8 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
 
 def run_config(args):
     config = vars(args).copy()
+    if config.get('tomography') == 'none':
+        del config['tomography']
     if config.get('graph_flow_endpoint') == 'none':
         del config['graph_flow_endpoint']
     if not config.get('clinical_mixture_endpoint'):
@@ -1477,6 +1500,9 @@ def run_fold(args, df, fold, device):
         if getattr(args, 'mean_change_reference', False) and not symmetric_flow:
             from dataloader import fit_mean_power_change
             stats['image']['mean_change'] = fit_mean_power_change(args, fold['train'], stats['image']['scale'])
+        if getattr(args, 'tomography', 'none') != 'none':
+            from model.tomography import fit_tomography
+            stats['tomography'] = fit_tomography(args, fold['train'])
         if getattr(args, 'clinical_mixture_endpoint', False):
             from model.clinical_mixture_endpoint import fit_sia_rbf_mean
             stats['sia_rbf_mean'] = fit_sia_rbf_mean(df, fold['train'], args.sia_columns)

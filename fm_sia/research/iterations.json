@@ -2120,6 +2120,135 @@
         "source_commit": "f8c9bc72cb5a600e1c3f907413cf50f1eab0e4ff",
         "status": "interrupted_before_first_update"
       }
+    },
+    {
+      "id": "081",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "preop_tomography_full_flow",
+      "proposal": "ITERATION_081.md",
+      "config": "configs/iteration081.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "registered_pending_remote_audit",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "paired_validation_freeze": [
+        "081",
+        "082",
+        "083"
+      ],
+      "tomography": "full",
+      "primary_versus": "initial_matching_recipe",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lr": 0.0003
+        }
+      ],
+      "start_after_group_test": "080"
+    },
+    {
+      "id": "082",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "preop_tomography_rings_flow",
+      "proposal": "ITERATION_082.md",
+      "config": "configs/iteration082.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "registered_pending_remote_audit",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "paired_validation_freeze": [
+        "081",
+        "082",
+        "083"
+      ],
+      "tomography": "rings",
+      "primary_versus": "initial_matching_recipe",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lr": 0.0003
+        }
+      ],
+      "start_after_group_validation_freeze": "081"
+    },
+    {
+      "id": "083",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "preop_tomography_support_flow",
+      "proposal": "ITERATION_083.md",
+      "config": "configs/iteration083.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "registered_pending_remote_audit",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "paired_validation_freeze": [
+        "081",
+        "082",
+        "083"
+      ],
+      "tomography": "support",
+      "primary_versus": "initial_matching_recipe",
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lr": 0.0003
+        }
+      ],
+      "start_after_group_validation_freeze": "082"
     }
   ],
   "artifact_policy": {
@@ -7689,5 +7818,12 @@
       "method": "PAPER_ABLATION_012.md",
       "prior_dispatch": "blocked_before_training"
     }
-  ]
+  ],
+  "post065_directions": {
+    "tomographic_field_conditioning": [
+      "081",
+      "082",
+      "083"
+    ]
+  }
 }

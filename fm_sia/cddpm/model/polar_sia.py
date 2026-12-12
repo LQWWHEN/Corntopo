@@ -117,14 +117,14 @@ class PolarSIAFlowMatching(AxialSIAFlowMatching):
         return self.unet(state, time, condition, clinical=clinical)
 
     def forward(self, pre, post, sia_vector=None, clinical=None, mask=None, t=None,
-                noise=None, sia_magnitude=None, pre_mask=None):
+                noise=None, sia_magnitude=None, pre_mask=None, tomography=None):
         batch = pre.shape[0]
         if sia_vector is None or sia_vector.shape != (batch, 2) or not torch.isfinite(sia_vector).all():
             raise ValueError('sia_vector must be finite [B,2] in physical D')
         t = torch.rand(batch, device=pre.device, dtype=pre.dtype) if t is None else t.to(pre)
         if t.shape != (batch,) or not torch.isfinite(t).all() or ((t < 0) | (t > 1)).any():
             raise ValueError('Invalid time')
-        cond = self.condition_encoder(pre)
+        cond = self.condition_encoder(pre) if tomography is None else self.condition_encoder(pre, tomography)
         if self.rank_weight or self.axis_gradient_projection or self.axis_concentration_head is not None or self.quartile_head is not None:
             hidden = self.sia_readout[1](self.sia_readout[0](self.sia_features(cond, clinical)))
             q, magnitude, phase = self.decode_output(self.sia_readout[2](hidden))
@@ -133,6 +133,9 @@ class PolarSIAFlowMatching(AxialSIAFlowMatching):
         target = sia_vector.to(pre)
         tau = t[:, None, None, None]
         change = post - pre
+        if tomography is not None:
+            # A missing postoperative pixel carries no observed individual residual.
+            change = torch.where(mask.bool(), change, 0.)
         state = tau * change if self.integrates_power_change else (1-tau)*pre+tau*post
         velocity = self.image_velocity(state, t, cond, clinical, pre_mask)
         normalized_image_loss = masked_mse(velocity, change, mask)

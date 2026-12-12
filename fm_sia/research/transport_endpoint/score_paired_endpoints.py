@@ -36,7 +36,7 @@ def finite(value):
     return float(value) if np.isfinite(value) else None
 
 
-def paired_summary(folds):
+def paired_summary(folds, arms=ARMS):
     """Use one sampled multiplicity per patient across all eyes and folds."""
     patients = sorted({p for group, _ in folds for p in group})
     lookup = {p: i for i, p in enumerate(patients)}
@@ -51,7 +51,8 @@ def paired_summary(folds):
     observed = np.stack(observed)
     resampled = np.mean(resampled, axis=0)
     outcomes = {}
-    for side, arm in enumerate(ARMS[1:], 1):
+    support_key = f'supports_{arms[0]}'
+    for side, arm in enumerate(arms[1:], 1):
         deltas = observed[:, 0] - observed[:, side]
         samples = resampled[:, 0] - resampled[:, side]
         effects = {}
@@ -67,10 +68,10 @@ def paired_summary(folds):
                       skill_improves_at_least_two_folds=skill['favorable_folds'] >= 2,
                       skill_ci95_above_zero=skill['ci95'] is not None and skill['ci95'][0] > 0,
                       highpass_fold_mean_lower=(high['mean_difference'] or 0) < 0)
-        outcomes[f'transport_minus_{arm}'] = dict(endpoints=effects, criteria=checks, supports_transport=all(checks.values()))
-    coefficients = [{arm:dict(zip(ENDPOINTS,map(finite, values[i]),strict=True)) for i,arm in enumerate(ARMS)}
+        outcomes[f'{arms[0]}_minus_{arm}'] = {'endpoints':effects, 'criteria':checks, support_key:all(checks.values())}
+    coefficients = [{arm:dict(zip(ENDPOINTS,map(finite, values[i]),strict=True)) for i,arm in enumerate(arms)}
                     for values in observed]
-    return dict(comparisons=outcomes, support=all(v['supports_transport'] for v in outcomes.values()),
+    return dict(comparisons=outcomes, support=all(v[support_key] for v in outcomes.values()),
                 unique_patients=len(patients), bootstrap_draws=BOOTSTRAP_DRAWS, bootstrap_seed=BOOTSTRAP_SEED), coefficients
 
 
@@ -152,7 +153,7 @@ def fold_reference(runs, count, partition, test_archives):
     return m * scale, dict(scale=scale,minimum=minimum,models=proof)
 
 
-def evaluate(runs, partition, split_file, data_root):
+def evaluate(runs, partition, split_file, data_root, *, arms=ARMS, check_recipe=matching_recipe):
     detail = Path(__file__).resolve().parents[1] / 'detail_metrics'
     sys.path.insert(0,str(detail))
     import pandas as pd
@@ -168,7 +169,9 @@ def evaluate(runs, partition, split_file, data_root):
             raise ValueError('The three arms must use the same frozen patient folds and workbook')
         reference_folds, hashes = folds,input_hashes
         configs[name], models[name] = config,(run,args)
-    matching_recipe(configs)
+    if len(arms) != 3 or set(configs) != set(arms):
+        raise ValueError('Expected three matched arms')
+    check_recipe(configs)
     if [fold['fold'] for fold in reference_folds] != [1,2,3]:
         raise ValueError('The matched comparison requires the original first three folds')
     test = {arm:selected_test(run,configs[arm],hashes['split_sha256']) for arm,run in runs.items()} if partition == 'test' else {}
@@ -185,14 +188,14 @@ def evaluate(runs, partition, split_file, data_root):
             raise ValueError('Archive count differs from the frozen patient population')
         rows = []
         for i in range(len(labels)):
-            per_arm = [paired_statistics(predictions[m][i],truth[i],pre[i],mean_D,masks[i]) for m in ARMS]
+            per_arm = [paired_statistics(predictions[m][i],truth[i],pre[i],mean_D,masks[i]) for m in arms]
             rows.append([per_arm[0]['residual_target_ss'],per_arm[0]['pixels'],
                          *[m['error_ss'] for m in per_arm],*[m['highpass_error_ss'] for m in per_arm]])
         values = np.asarray(rows,dtype=np.float64)
         pooled.append(([patients[label] for label in labels],values))
         records.append(dict(fold=count,eyes=len(labels),valid_pixels=int(values[:,1].sum()),
                             reference_sse_D2=float(values[:,0].sum()),normalization=normalization,archive_evidence=evidence))
-    comparison, scores = paired_summary(pooled)
+    comparison, scores = paired_summary(pooled, arms)
     for row,score in zip(records,scores,strict=True):
         row['arm_endpoints'] = score
     return dict(audit='PASS',partition=partition,highpass_sigma_px=2.0,method_sha256=digest(Path(__file__)),

@@ -111,11 +111,11 @@ class AxialSIAFlowMatching(JointFlowMatching):
         return condition
 
     @torch.no_grad()
-    def sample(self, pre, clinical=None, noise=None, steps=None, method=None, pre_mask=None):
+    def sample(self, pre, clinical=None, noise=None, steps=None, method=None, pre_mask=None, tomography=None):
         steps = self.sample_steps if steps is None else steps
         if steps < 1:
             raise ValueError('steps must be positive')
-        cond = self.condition_encoder(pre)
+        cond = self.condition_encoder(pre) if tomography is None else self.condition_encoder(pre, tomography)
         q = self.predict_sia(cond, clinical, **self.sia_mask_argument(pre_mask))
         image_cond = self.prepare_image_condition(cond, clinical, pre_mask)
         def field(state, time):
