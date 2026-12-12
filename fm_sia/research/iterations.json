@@ -2162,7 +2162,8 @@
           "lr": 0.0003
         }
       ],
-      "start_after_group_test": "080"
+      "start_after_group_test": "080",
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f"
     },
     {
       "id": "082",
@@ -2205,7 +2206,8 @@
           "lr": 0.0003
         }
       ],
-      "start_after_group_validation_freeze": "081"
+      "start_after_group_validation_freeze": "081",
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f"
     },
     {
       "id": "083",
@@ -2248,7 +2250,8 @@
           "lr": 0.0003
         }
       ],
-      "start_after_group_validation_freeze": "082"
+      "start_after_group_validation_freeze": "082",
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f"
     }
   ],
   "artifact_policy": {
@@ -7776,8 +7779,14 @@
     {
       "historical_id": "003",
       "independent_run": "003_independent_test_20261206_v1",
-      "status": "independent_reproduction_running",
-      "method": "ALL_CONFIGURATION_TESTS.md"
+      "status": "historical_validation_mismatch_no_test",
+      "method": "ALL_CONFIGURATION_TESTS.md",
+      "separate_observation": {
+        "id": "003_independent_observation_01",
+        "status": "frozen_before_test",
+        "plan_sha256": "7585fa7ce20c17b44c899b7702d944e62009b467537615628a1bbdcbfae1a2fc",
+        "historical_match": false
+      }
     },
     {
       "historical_id": "019",
