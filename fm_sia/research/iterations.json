@@ -2438,7 +2438,7 @@
   },
   "campaign_state": {
     "status": "waiting_for_independent_reproduction",
-    "date": "2026-12-12",
+    "date": "2026-12-13",
     "completed_through": "079",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
@@ -7806,7 +7806,7 @@
     {
       "historical_id": "019",
       "independent_run": "019_independent_test_20261206_v2",
-      "status": "waiting_for_054",
+      "status": "independent_reproduction_running",
       "method": "ALL_CONFIGURATION_TESTS.md",
       "prior_attempt": "019_independent_test_20261206_v1",
       "prior_dispatch": "blocked_before_training"
@@ -7832,9 +7832,11 @@
     {
       "historical_id": "054",
       "independent_run": "054_native_independent_test_v1",
-      "status": "independent_reproduction_running",
+      "status": "independent_test_verified_weights_cleaned",
       "method": "PAPER_ABLATION_012.md",
-      "prior_dispatch": "blocked_before_training"
+      "prior_dispatch": "blocked_before_training",
+      "test_evaluated": true,
+      "checkpoint_files": 0
     }
   ],
   "post065_directions": {
