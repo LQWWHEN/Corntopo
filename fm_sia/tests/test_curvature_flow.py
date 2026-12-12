@@ -61,10 +61,13 @@ def test_masked_operator_and_prefix_against_dense_euler():
     a = torch.autograd.grad(prefix.square().sum(), logits, retain_graph=True)[0]
     b = torch.autograd.grad(euler.square().sum(), logits)[0]
     torch.testing.assert_close(a, b, atol=1e-10, rtol=1e-9)
-    # A quadratic in x has a physical x derivative of 2 and a y derivative of zero.
+    # x² contributes (.5² * 2)² per horizontal line and zero per vertical line.
+    # The rectangular grid with a hole has unequal counts in the two directions.
     quadratic = (.1 * (indices % w).double()).square()[None, None]
     _, detail = grid.error_terms(quadratic, valid)
-    torch.testing.assert_close(detail, detail.new_tensor(.125))
+    counts = legal.sum((-2, -1)).reshape(2, 2)
+    expected = .25 * (counts[:, 0] / counts.sum(1)).mean()
+    torch.testing.assert_close(detail, expected)
 
 
 def test_scoring_reuses_patient_clusters_and_counts_incomplete_eyes():
