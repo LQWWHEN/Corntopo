@@ -1909,7 +1909,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -1940,7 +1940,8 @@
         {
           "lr": 0.0003
         }
-      ]
+      ],
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "077",
@@ -1954,7 +1955,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2300,12 +2301,12 @@
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
       "075",
-      "076"
+      "076",
+      "077"
     ],
-    "latest_completed_trial": "075",
-    "active_trial": "076",
+    "latest_completed_trial": "076",
+    "active_trial": "077",
     "queued_trials": [
-      "077",
       "078",
       "079",
       "080"
