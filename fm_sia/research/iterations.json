@@ -2090,7 +2090,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 3,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2120,7 +2120,8 @@
         "source_commit": "f8c9bc72cb5a600e1c3f907413cf50f1eab0e4ff",
         "status": "interrupted_before_first_update"
       },
-      "rank_initial_with_tuning": true
+      "rank_initial_with_tuning": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "081",
@@ -2134,7 +2135,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "prepared_remote_audit_passed",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2179,7 +2180,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "prepared_remote_audit_passed",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2224,7 +2225,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "prepared_remote_audit_passed",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2453,11 +2454,14 @@
     "next_new_proposal": "080",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
-      "080"
+      "080",
+      "080_1"
     ],
-    "latest_completed_trial": "079",
-    "active_trial": "080",
+    "latest_completed_trial": "080",
+    "active_trial": "080_1",
     "queued_trials": [
+      "080_2",
+      "080_3",
       "081",
       "082",
       "083"
@@ -7720,10 +7724,12 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_080_1.md",
       "config": "configs/tuning/080_1.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "746a302f76923e8f3e80c59ded724d83022221ec",
+      "recipe_commit": "b61a0192811a8fb205dcc76716884bcc9ae255e0"
     },
     {
       "id": "080_2",
@@ -7739,10 +7745,12 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_080_2.md",
       "config": "configs/tuning/080_2.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "746a302f76923e8f3e80c59ded724d83022221ec",
+      "recipe_commit": "b61a0192811a8fb205dcc76716884bcc9ae255e0"
     },
     {
       "id": "080_3",
@@ -7758,10 +7766,12 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_080_3.md",
       "config": "configs/tuning/080_3.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "746a302f76923e8f3e80c59ded724d83022221ec",
+      "recipe_commit": "b61a0192811a8fb205dcc76716884bcc9ae255e0"
     }
   ],
   "campaign_status": "validation_running",
