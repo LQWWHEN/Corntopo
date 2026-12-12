@@ -1,0 +1,15 @@
+{
+  "group": "tuning_from_074",
+  "group_closed": true,
+  "trial_count": 0,
+  "selected_id": null,
+  "eligible_trials": [],
+  "selection_partition": "validation",
+  "decision_sha256": "3022c87ac18db6d59f0763c7c416a76f4c9abe99fa9434466a469481e0b86da0",
+  "test_status": "NOT_STARTED",
+  "policy": "ALL_CONFIGURATION_TESTS.md",
+  "method": "initial_below_tuning_thresholds",
+  "test_members": [
+    "074"
+  ]
+}

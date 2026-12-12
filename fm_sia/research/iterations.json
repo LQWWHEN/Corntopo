@@ -1821,7 +1821,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -1843,7 +1843,8 @@
         {
           "lambda_sia": 0.5
         }
-      ]
+      ],
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "075",
@@ -2278,12 +2279,12 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "validation_running",
+    "status": "validation_frozen_test_pending",
     "date": "2026-12-12",
     "completed_through": "072",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
-    "active_experiment_jobs": 1,
+    "active_experiment_jobs": 0,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -2296,8 +2297,8 @@
       "073",
       "074"
     ],
-    "latest_completed_trial": "073",
-    "active_trial": "074",
+    "latest_completed_trial": "074",
+    "active_trial": null,
     "queued_trials": [
       "075",
       "076",
@@ -2306,7 +2307,7 @@
       "079",
       "080"
     ],
-    "waiting_for_group": null,
+    "waiting_for_group": "074",
     "last_authorized_new_iteration": null,
     "final_report_model": "012"
   },
