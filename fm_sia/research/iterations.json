@@ -1862,10 +1862,10 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
-      "test_evaluated": false,
+      "test_evaluated": true,
       "test_reporting_required": true,
       "paired_validation_freeze": [
         "075",
@@ -1895,7 +1895,9 @@
           "lr": 0.0003
         }
       ],
-      "checkpoint_state": "temporary_pending_all_config_tests"
+      "checkpoint_state": "cleaned",
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "076",
@@ -1909,10 +1911,10 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
-      "test_evaluated": false,
+      "test_evaluated": true,
       "test_reporting_required": true,
       "paired_validation_freeze": [
         "075",
@@ -1941,7 +1943,9 @@
           "lr": 0.0003
         }
       ],
-      "checkpoint_state": "temporary_pending_all_config_tests"
+      "checkpoint_state": "cleaned",
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "077",
@@ -1955,10 +1959,10 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
-      "test_evaluated": false,
+      "test_evaluated": true,
       "test_reporting_required": true,
       "paired_validation_freeze": [
         "075",
@@ -1987,7 +1991,9 @@
           "lr": 0.0003
         }
       ],
-      "checkpoint_state": "temporary_pending_all_config_tests"
+      "checkpoint_state": "cleaned",
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "078",
@@ -2286,12 +2292,12 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "validation_frozen_test_pending",
+    "status": "waiting_for_independent_reproduction",
     "date": "2026-12-12",
-    "completed_through": "074",
+    "completed_through": "077",
     "private_summary_verified": true,
     "public_summary": "STAGE_052_065.md",
-    "active_experiment_jobs": 0,
+    "active_experiment_jobs": 1,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -2299,12 +2305,8 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "080",
-    "checkpoint_file_count_status": "temporary_during_validation",
-    "temporary_checkpoint_trials": [
-      "075",
-      "076",
-      "077"
-    ],
+    "checkpoint_file_count_status": "temporary_during_independent_reproduction",
+    "temporary_checkpoint_trials": [],
     "latest_completed_trial": "077",
     "active_trial": null,
     "queued_trials": [
@@ -2312,7 +2314,7 @@
       "079",
       "080"
     ],
-    "waiting_for_group": "077",
+    "waiting_for_group": null,
     "last_authorized_new_iteration": null,
     "final_report_model": "012"
   },
@@ -3469,6 +3471,42 @@
       "hyperparameter_trials_used": 0,
       "test_members": [
         "074"
+      ]
+    },
+    "tuning_from_075": {
+      "parent_id": "075",
+      "status": "completed",
+      "group_closed": true,
+      "selected_id": null,
+      "test_evaluated": true,
+      "checkpoint_files": 0,
+      "hyperparameter_trials_used": 0,
+      "test_members": [
+        "075"
+      ]
+    },
+    "tuning_from_076": {
+      "parent_id": "076",
+      "status": "completed",
+      "group_closed": true,
+      "selected_id": null,
+      "test_evaluated": true,
+      "checkpoint_files": 0,
+      "hyperparameter_trials_used": 0,
+      "test_members": [
+        "076"
+      ]
+    },
+    "tuning_from_077": {
+      "parent_id": "077",
+      "status": "completed",
+      "group_closed": true,
+      "selected_id": null,
+      "test_evaluated": true,
+      "checkpoint_files": 0,
+      "hyperparameter_trials_used": 0,
+      "test_members": [
+        "077"
       ]
     }
   },
@@ -7564,7 +7602,7 @@
     {
       "historical_id": "001",
       "independent_run": "001_independent_test_20261206_v1",
-      "status": "queued",
+      "status": "independent_reproduction_running",
       "method": "ALL_CONFIGURATION_TESTS.md"
     },
     {
