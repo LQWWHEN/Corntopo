@@ -2007,7 +2007,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2032,7 +2032,8 @@
       "source_commit": "539d49485a5cf18164b3d4b2d1885ebb9d6c789b",
       "source_audit": "PASS",
       "start_after_independent_test": "001",
-      "start_after_group_test": "077"
+      "start_after_group_test": "077",
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "079",
@@ -2046,7 +2047,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2307,12 +2308,12 @@
     "next_new_proposal": "080",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
-      "078"
+      "078",
+      "079"
     ],
-    "latest_completed_trial": "077",
-    "active_trial": "078",
+    "latest_completed_trial": "078",
+    "active_trial": "079",
     "queued_trials": [
-      "079",
       "080"
     ],
     "waiting_for_group": null,
@@ -7607,9 +7608,10 @@
       "method": "ALL_CONFIGURATION_TESTS.md",
       "separate_observation": {
         "id": "001_independent_observation_01",
-        "status": "validation_frozen_test_pending",
+        "status": "independent_observation_verified_weights_cleaned",
         "plan_sha256": "ccf9165033355b591b2f19564d0424d5990e17bc3d99066f7120e9990208eabc",
-        "historical_match": false
+        "historical_match": false,
+        "checkpoint_files": 0
       }
     },
     {
