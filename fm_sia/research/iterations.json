@@ -1862,7 +1862,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2283,7 +2283,7 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "waiting_for_independent_reproduction",
+    "status": "validation_running",
     "date": "2026-12-12",
     "completed_through": "074",
     "private_summary_verified": true,
@@ -2296,12 +2296,13 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "080",
-    "checkpoint_file_count_status": "temporary_during_independent_reproduction",
-    "temporary_checkpoint_trials": [],
+    "checkpoint_file_count_status": "temporary_during_validation",
+    "temporary_checkpoint_trials": [
+      "075"
+    ],
     "latest_completed_trial": "074",
-    "active_trial": null,
+    "active_trial": "075",
     "queued_trials": [
-      "075",
       "076",
       "077",
       "078",
@@ -7591,13 +7592,13 @@
     {
       "historical_id": "012/neutral_radius",
       "independent_run": "012_neutral_pair_independent_test_20261206_v1",
-      "status": "queued",
+      "status": "independent_test_verified_weights_cleaned",
       "method": "PAPER_ABLATION_012.md"
     },
     {
       "historical_id": "012/neutral_phase",
       "independent_run": "012_neutral_pair_independent_test_20261206_v1",
-      "status": "queued",
+      "status": "independent_test_verified_weights_cleaned",
       "method": "PAPER_ABLATION_012.md"
     },
     {
