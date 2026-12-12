@@ -2273,7 +2273,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2302,7 +2302,9 @@
           "lambda_axis": 0.5
         }
       ],
-      "start_after_group_test": "083"
+      "start_after_group_test": "083",
+      "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "source_audit": "PASS"
     },
     {
       "id": "085",
@@ -2316,7 +2318,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2345,7 +2347,9 @@
           "lambda_axis": 0.5
         }
       ],
-      "start_after_group_validation_freeze": "084"
+      "start_after_group_validation_freeze": "084",
+      "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "source_audit": "PASS"
     },
     {
       "id": "086",
@@ -2359,7 +2363,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2388,7 +2392,9 @@
           "lambda_axis": 0.5
         }
       ],
-      "start_after_group_validation_freeze": "085"
+      "start_after_group_validation_freeze": "085",
+      "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
@@ -2592,7 +2598,10 @@
     "latest_completed_trial": "081",
     "active_trial": "082",
     "queued_trials": [
-      "083"
+      "083",
+      "084",
+      "085",
+      "086"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
