@@ -2007,7 +2007,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2292,7 +2292,7 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "waiting_for_independent_reproduction",
+    "status": "validation_running",
     "date": "2026-12-12",
     "completed_through": "077",
     "private_summary_verified": true,
@@ -2305,12 +2305,13 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "080",
-    "checkpoint_file_count_status": "temporary_during_independent_reproduction",
-    "temporary_checkpoint_trials": [],
+    "checkpoint_file_count_status": "temporary_during_validation",
+    "temporary_checkpoint_trials": [
+      "078"
+    ],
     "latest_completed_trial": "077",
-    "active_trial": null,
+    "active_trial": "078",
     "queued_trials": [
-      "078",
       "079",
       "080"
     ],
@@ -7602,8 +7603,14 @@
     {
       "historical_id": "001",
       "independent_run": "001_independent_test_20261206_v1",
-      "status": "independent_reproduction_running",
-      "method": "ALL_CONFIGURATION_TESTS.md"
+      "status": "historical_validation_mismatch_no_test",
+      "method": "ALL_CONFIGURATION_TESTS.md",
+      "separate_observation": {
+        "id": "001_independent_observation_01",
+        "status": "validation_frozen_test_pending",
+        "plan_sha256": "ccf9165033355b591b2f19564d0424d5990e17bc3d99066f7120e9990208eabc",
+        "historical_match": false
+      }
     },
     {
       "historical_id": "003",
