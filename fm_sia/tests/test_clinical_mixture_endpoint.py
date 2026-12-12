@@ -111,6 +111,19 @@ def batch_inputs(batch_size=2):
                 sia_vector=vector, label=torch.arange(batch_size))
 
 
+def test_fixed_mixture_training_step(endpoint_args):
+    args, stats = endpoint_args
+    device = torch.device('cpu')
+    model = train.build_model(args, stats)
+    balancer = train.build_task_balancer(args, model, device)
+    assert balancer is None
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    values = train.train_one_epoch(model, [batch_inputs()], optimizer, device, None,
+                                   reconstruction_domain='valid', balancer=balancer)
+    assert values['loss'] == pytest.approx(values['loss_image'] + args.lambda_sia * values['loss_sia'])
+    assert optimizer.state[model.mixture_head[-1].bias]['step'].item() == 1
+
+
 def test_training_route_marginal_oracle_and_direction_fallback(endpoint_args):
     args, stats = endpoint_args
     torch.manual_seed(80)

@@ -193,6 +193,11 @@ class MultiTaskBalancer:
 
 def build_task_balancer(args, model, device):
     method = getattr(args, 'loss_balance', 'fixed')
+    if getattr(args, 'clinical_mixture_endpoint', False):
+        # The model already combines the two image terms and the signed mixture NLL.
+        if method != 'fixed':
+            raise ValueError('Clinical mixture endpoint requires fixed loss weights')
+        return None
     if getattr(args, 'graph_flow_endpoint', 'none') != 'none':
         if method != 'fixed':
             raise ValueError('Graph flow uses fixed physical image velocity and vector point objectives')
