@@ -111,6 +111,8 @@ def get_args(argv=None):
                    help='Integrate individual departures from the training-fold mean power change')
     p.add_argument('--tomography', choices=['none', 'full', 'rings', 'support'], default='none',
                    help='Preoperative posterior curvature and pachymetry conditioning')
+    p.add_argument('--curvature_flow', choices=['none', 'local', 'pooled', 'source'], default='none',
+                   help='Match prefixes of a two-scale power flow with local, per-eye or zero rates')
     p.add_argument('--case_context_flow', action='store_true',
                    help='Integrate image and SIA residuals around a same-fold patient context')
     p.add_argument('--symmetric_residual_flow', action='store_true',
@@ -239,6 +241,17 @@ def check_args(a):
     transport_endpoint = getattr(a, 'transport_power_endpoint', 'none') != 'none'
     graph_flow_endpoint = getattr(a, 'graph_flow_endpoint', 'none') != 'none'
     mixture_endpoint = getattr(a, 'clinical_mixture_endpoint', False)
+    curvature_flow = getattr(a, 'curvature_flow', 'none') != 'none'
+    if curvature_flow:
+        from case_context import CASE_FIELDS
+        if (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct' or a.image_backbone != 'power_change_fno'
+                or not a.mean_change_reference or a.conditions != CASE_FIELDS or a.fusion_method != 'film'
+                or a.image_loss_units != 'diopter' or a.image_size != 128 or a.reconstruction_domain != 'valid'
+                or a.ode_solver != 'euler' or a.sample_steps != 100 or a.eval_samples != 1 or a.use_ema
+                or a.axis_loss_min_magnitude != .1 or a.sia_ref != 1 or a.best_metric != 'MAE'
+                or a.tomography != 'none' or a.polar_ablation != 'none' or a.polar_component_objective
+                or a.zero_polar_bias or a.clinical_keep_fields is not None):
+            raise ValueError('Power curvature flow requires the 100-step native four-field polar mean-change protocol')
     if getattr(a, 'tomography', 'none') != 'none':
         if (a.model != 'fm_sia' or a.sia_mode != 'vector' or a.sia_prediction != 'polar_direct'
                 or a.image_backbone != 'power_change_fno' or not a.mean_change_reference
@@ -556,7 +569,7 @@ def check_args(a):
     if a.image_backbone in ('fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno', 'moment_routed_fno', 'aperture_fno', 'power_change_fno') and (min(*a.fno_modes,a.fno_hidden_channels,a.fno_layers)<1
                                      or not math.isfinite(a.fno_domain_padding) or a.fno_domain_padding<0):
         raise ValueError('Invalid conditional FNO dimensions or padding')
-    if a.image_loss_units == 'diopter' and not (haar_endpoint or transport_endpoint or graph_flow_endpoint or mixture_endpoint) and (a.model != 'fm_sia' or a.sia_prediction != 'axial_direct'
+    if a.image_loss_units == 'diopter' and not (haar_endpoint or transport_endpoint or graph_flow_endpoint or mixture_endpoint or curvature_flow) and (a.model != 'fm_sia' or a.sia_prediction != 'axial_direct'
                                            or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT']):
         raise ValueError('Diopter image loss requires axial_direct FM-SIA with FRONT maps')
     if a.sia_feature_fusion == 'preop_frame' and (a.sia_prediction != 'axial_direct' or not set(PRE_VECTOR).issubset(a.conditions)):
@@ -661,6 +674,9 @@ def resolve_device(name, cpu_threads=2):
 
 
 def build_model(args, stats=None):
+    if getattr(args, 'curvature_flow', 'none') != 'none':
+        from model.curvature_flow import CurvatureFlow
+        return CurvatureFlow(args, stats)
     if getattr(args, 'clinical_mixture_endpoint', False):
         from model.clinical_mixture_endpoint import ClinicalMixtureEndpoint
         return ClinicalMixtureEndpoint(args, stats)
@@ -955,7 +971,7 @@ def saved_config_value(config, key):
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
                'clinical_mixture_endpoint') and key not in config:
         return False
-    if key == 'tomography' and key not in config:
+    if key in ('tomography', 'curvature_flow') and key not in config:
         return 'none'
     if key == 'image_gradient_weight' and key not in config:
         return 0.
@@ -1248,6 +1264,9 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
         fixed_endpoint = haar_endpoint != 'none' or transport_endpoint != 'none'
         fixed_center = symmetric_flow or shortcut_flow or fixed_endpoint
         point_protocol = dict(point_sampling='deterministic center', point_ode_steps=0) if fixed_center else {}
+        if getattr(args, 'curvature_flow', 'none') != 'none':
+            point_protocol.update(curvature_flow=args.curvature_flow, point_sampling='deterministic power flow',
+                                  point_ode_steps=0 if args.curvature_flow == 'source' else model.sample_steps)
         if symmetric_flow:
             point_protocol['symmetric_residual_flow'] = True
         if shortcut_flow:
@@ -1313,6 +1332,8 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
 
 def run_config(args):
     config = vars(args).copy()
+    if config.get('curvature_flow') == 'none':
+        del config['curvature_flow']
     if config.get('tomography') == 'none':
         del config['tomography']
     if config.get('graph_flow_endpoint') == 'none':
