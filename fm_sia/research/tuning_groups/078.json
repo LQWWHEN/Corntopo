@@ -6,10 +6,11 @@
   "eligible_trials": [],
   "selection_partition": "validation",
   "decision_sha256": "ed2e0e536dbfedab626336ba09dd513c86dbf40243f99f1529d38b890421c554",
-  "test_status": "NOT_STARTED",
+  "test_status": "COMPLETED",
   "policy": "ALL_CONFIGURATION_TESTS.md",
   "method": "initial_below_tuning_thresholds",
   "test_members": [
     "078"
-  ]
+  ],
+  "checkpoint_files": 0
 }
