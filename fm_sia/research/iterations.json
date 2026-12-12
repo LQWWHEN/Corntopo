@@ -1784,7 +1784,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -1806,7 +1806,8 @@
         {
           "lambda_sia": 0.5
         }
-      ]
+      ],
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "074",
@@ -1820,7 +1821,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2292,12 +2293,12 @@
     "next_new_proposal": "080",
     "checkpoint_file_count_status": "temporary_during_validation",
     "temporary_checkpoint_trials": [
-      "073"
+      "073",
+      "074"
     ],
-    "latest_completed_trial": "072_3",
-    "active_trial": "073",
+    "latest_completed_trial": "073",
+    "active_trial": "074",
     "queued_trials": [
-      "074",
       "075",
       "076",
       "077",
