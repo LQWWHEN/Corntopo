@@ -2581,7 +2581,7 @@
     "date": "2026-12-13",
     "completed_through": "080",
     "private_summary_verified": true,
-    "public_summary": "STAGE_052_065.md",
+    "public_summary": "STAGE_066_080.md",
     "active_experiment_jobs": 1,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
@@ -8196,5 +8196,16 @@
     "original_test": "missing",
     "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
     "test_after_alignment_only": true
+  },
+  "stage_066_080": {
+    "report": "STAGE_066_080.md",
+    "status": "archived",
+    "groups": 15,
+    "configurations": 26,
+    "partitions": [
+      "validation",
+      "test"
+    ],
+    "method": "detail_metrics/residual_skill_components.py"
   }
 }
