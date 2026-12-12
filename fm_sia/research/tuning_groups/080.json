@@ -11,7 +11,7 @@
   ],
   "selection_partition": "validation",
   "decision_sha256": "8b0ef1d3f1ed08aa5304617e91959cb411f7ae01ec427b02a779de7ad1c10735",
-  "test_status": "NOT_STARTED",
+  "test_status": "COMPLETED",
   "policy": "ALL_CONFIGURATION_TESTS.md",
   "method": "select_post050_group",
   "test_members": [
@@ -21,5 +21,6 @@
     "080_3",
     "080_4",
     "080_5"
-  ]
+  ],
+  "checkpoint_files": 0
 }
