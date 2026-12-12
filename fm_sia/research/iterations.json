@@ -2133,7 +2133,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "registered_pending_remote_audit",
+      "status": "prepared_remote_audit_passed",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2163,7 +2163,8 @@
         }
       ],
       "start_after_group_test": "080",
-      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f"
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f",
+      "source_audit": "PASS"
     },
     {
       "id": "082",
@@ -2177,7 +2178,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "registered_pending_remote_audit",
+      "status": "prepared_remote_audit_passed",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2207,7 +2208,8 @@
         }
       ],
       "start_after_group_validation_freeze": "081",
-      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f"
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f",
+      "source_audit": "PASS"
     },
     {
       "id": "083",
@@ -2221,7 +2223,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "registered_pending_remote_audit",
+      "status": "prepared_remote_audit_passed",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2251,7 +2253,8 @@
         }
       ],
       "start_after_group_validation_freeze": "082",
-      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f"
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
@@ -2452,7 +2455,10 @@
     "latest_completed_trial": "079",
     "active_trial": null,
     "queued_trials": [
-      "080"
+      "080",
+      "081",
+      "082",
+      "083"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
@@ -7783,9 +7789,12 @@
       "method": "ALL_CONFIGURATION_TESTS.md",
       "separate_observation": {
         "id": "003_independent_observation_01",
-        "status": "frozen_before_test",
+        "status": "independent_observation_verified_weights_cleaned",
         "plan_sha256": "7585fa7ce20c17b44c899b7702d944e62009b467537615628a1bbdcbfae1a2fc",
-        "historical_match": false
+        "historical_match": false,
+        "checkpoint_files": 0,
+        "test_evaluated": true,
+        "freeze_commit": "71f29df17b55e5f29baddbb2c2ac7bfe8f546d64"
       }
     },
     {
@@ -7797,7 +7806,7 @@
     {
       "historical_id": "019",
       "independent_run": "019_independent_test_20261206_v2",
-      "status": "recovery_prepared",
+      "status": "waiting_for_054",
       "method": "ALL_CONFIGURATION_TESTS.md",
       "prior_attempt": "019_independent_test_20261206_v1",
       "prior_dispatch": "blocked_before_training"
@@ -7823,7 +7832,7 @@
     {
       "historical_id": "054",
       "independent_run": "054_native_independent_test_v1",
-      "status": "recovery_prepared",
+      "status": "independent_reproduction_running",
       "method": "PAPER_ABLATION_012.md",
       "prior_dispatch": "blocked_before_training"
     }
