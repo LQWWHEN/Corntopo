@@ -8262,5 +8262,31 @@
       "018"
     ],
     "unchanged_scores": true
+  },
+  "smoothing_projection": {
+    "status": "archived_validation_and_test",
+    "primary": "072",
+    "methods": "detail_metrics/SMOOTH_SUBSPACE.md",
+    "method_commit": "a50daa673012d85711c4cf51c8f9462802b805b4",
+    "models": [
+      "072",
+      "072_1",
+      "072_2",
+      "072_3",
+      "073",
+      "074",
+      "075",
+      "076",
+      "077",
+      "078",
+      "079",
+      "080",
+      "080_1",
+      "080_2",
+      "080_3",
+      "080_4",
+      "080_5"
+    ],
+    "selection_changed": false
   }
 }
