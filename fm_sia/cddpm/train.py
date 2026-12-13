@@ -111,8 +111,8 @@ def get_args(argv=None):
                    help='Integrate individual departures from the training-fold mean power change')
     p.add_argument('--tomography', choices=['none', 'full', 'rings', 'support'], default='none',
                    help='Preoperative posterior curvature and pachymetry conditioning')
-    p.add_argument('--curvature_flow', choices=['none', 'local', 'pooled', 'source'], default='none',
-                   help='Match prefixes of a two-scale power flow with local, per-eye or zero rates')
+    p.add_argument('--curvature_flow', choices=['none', 'local', 'pooled', 'source', 'exchange'], default='none',
+                   help='Match two-scale power flow prefixes with local, pooled, zero or coupled rates')
     p.add_argument('--case_context_flow', action='store_true',
                    help='Integrate image and SIA residuals around a same-fold patient context')
     p.add_argument('--symmetric_residual_flow', action='store_true',
@@ -688,6 +688,9 @@ def build_model(args, stats=None):
     if getattr(args, 'image_backbone', None) == 'meridian_flow':
         from model.meridian_flow import MeridianFlow
         return MeridianFlow(args, stats)
+    if getattr(args, 'curvature_flow', 'none') == 'exchange':
+        from model.exchange_flow import ExchangeFlow
+        return ExchangeFlow(args, stats)
     if getattr(args, 'curvature_flow', 'none') != 'none':
         from model.curvature_flow import CurvatureFlow
         return CurvatureFlow(args, stats)
@@ -1153,6 +1156,8 @@ def sample_batch(model, batch, args, device, *, context_weights=None, reference_
         result = dict(pred=torch.stack([o['pred'] for o in outputs]).mean(0), sia_vector=q.mean(0),
                     sia=s.mean(0), sia_samples=s, sia_vector_samples=q,
                     sia_sample_std=s.std(0, unbiased=False), sia_from_mean_vector=q.mean(0).norm(dim=-1))
+        if 'pred_no_exchange' in outputs[0]:
+            result['pred_no_exchange'] = outputs[0]['pred_no_exchange']
         if 'optical_sia_vector' in outputs[0]:
             result['optical_sia_vector'] = torch.stack([o['optical_sia_vector'] for o in outputs]).mean(0)
             result['optical_resolved'] = outputs[0]['optical_resolved']
@@ -1254,6 +1259,13 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                         # Inference uses pre validity only; never use target validity to generate predictions.
                         raw = np.where(batch['mask_pre'][j].numpy().astype(bool), raw, np.nan)
                         np.save(output_dir/f'{stem}_pred_raw.npy', raw[0])
+                        if 'pred_no_exchange' in out:
+                            control = out['pred_no_exchange'][j].cpu().numpy() * stats['image']['scale']
+                            control = np.where(batch['mask_pre'][j].numpy().astype(bool),
+                                               control + stats['image']['minimum'], np.nan)
+                            sidecar = output_dir/f'{stem}_no_exchange_raw.npy'
+                            np.save(sidecar, control[0])
+                            row['no_exchange_sha256'] = hashlib.sha256(sidecar.read_bytes()).hexdigest()
                         if 'sia' in out:
                             samples = dict(s=out['sia_samples'][:, j].cpu().numpy())
                             if 'sia_vector_samples' in out:

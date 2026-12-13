@@ -13,6 +13,8 @@ from model.polar_sia import IndividualChangePolarSIA, periodic_axis_loss
 class PowerStencils(nn.Module):
     """Horizontal/vertical second differences, then their exact discrete transpose."""
 
+    prefix_order = 12
+
     def __init__(self):
         super().__init__()
         derivative = torch.zeros(4, 1, 5, 5)
@@ -63,8 +65,8 @@ class PowerStencils(nn.Module):
             return initial
         prefix = n.reshape(-1, 1, 1, 1).to(initial)
         term = total = initial
-        # ||A|| <= 2. The first omitted term is at most 2**13/14! times ||initial||.
-        for k in range(1, 13):
+        # For the symmetric operator ||A|| <= 2. Exchange uses its own higher order.
+        for k in range(1, self.prefix_order + 1):
             term = self.apply_rate(term, weights) * ((k - prefix) / (steps * (k + 1)))
             total = total + term
         return total
@@ -110,7 +112,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
         self.mode = args.curvature_flow
         self.grid = PowerStencils()
 
-    def dynamics(self, pre, clinical, pre_mask):
+    def fields(self, pre, clinical, pre_mask):
         known = pre_mask.to(pre)
         pre = torch.where(known.bool(), pre, 0.)
         reference = pre + self.reference(pre, known)
@@ -120,6 +122,10 @@ class CurvatureFlow(IndividualChangePolarSIA):
         coeff = self.unet.velocity(torch.cat((reference, spatial), dim=1))
         source = self.grid.smooth(coeff[:, :1], known)
         weights = self.grid.weights(coeff[:, 1:], known, self.mode)
+        return reference, source, weights, polar
+
+    def dynamics(self, pre, clinical, pre_mask):
+        reference, source, weights, polar = self.fields(pre, clinical, pre_mask)
         initial = source if weights is None else source - self.grid.apply_rate(reference * self.scale, weights)
         return reference, initial, weights, polar
 
