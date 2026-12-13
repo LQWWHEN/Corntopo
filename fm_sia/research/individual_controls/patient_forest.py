@@ -170,17 +170,33 @@ def measure(state, arm, features):
     return kernel({k: state[arm + '_' + k] for k in ('roots', 'nodes', 'weights')}, features)
 
 
-def predict(query, state, protocol):
+def equalize_effective_eyes(probabilities):
+    """Mix toward uniform so all forests have the same L2 mass per query."""
+    uniform = probabilities['PM']
+    deviation = {k: np.linalg.norm(v - uniform, axis=1, keepdims=True)
+                 for k, v in probabilities.items() if k != 'PM'}
+    target = np.minimum.reduce(list(deviation.values()))
+    result = {'PM': uniform}
+    for name, distance in deviation.items():
+        fraction = divide(target, distance)
+        result[name] = (1. - fraction) * uniform + fraction * probabilities[name]
+    return result
+
+
+def predict(query, state, protocol, *, matched=False):
     """The held-out inputs contain only preoperative fields and masks."""
     matrices = designs(query, protocol)
     count = len(state['change'])
+    probabilities = {'PM': np.full((len(query.front), count), 1. / count)}
+    probabilities.update({k: measure(state, k, x) for k, x in matrices.items()})
+    if matched:
+        probabilities = equalize_effective_eyes(probabilities)
     valid = state['valid'].reshape(count, -1).astype(np.float64)
     values = state['change'].reshape(count, -1)
     result, audits = {}, {}
     mean = divide(values.sum(0), valid.sum(0))
     for arm in protocol['arms']:
-        w = (np.full((len(query.front), count), 1. / count) if arm == 'PM'
-             else measure(state, arm, matrices[arm]))
+        w = probabilities[arm]
         if np.min(w) < 0 or np.max(np.abs(w.sum(1) - 1)) > 1e-10:
             raise ArithmeticError('Donor probability mass')
         observed = w @ valid

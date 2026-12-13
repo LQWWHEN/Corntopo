@@ -8223,12 +8223,14 @@
       "record": "individual_controls/PATIENT_FOREST.md",
       "protocol": "individual_controls/patient_forest_protocol.json",
       "implementation": "individual_controls/patient_forest.py",
-      "status": "preregistered",
+      "status": "validation_frozen",
       "partitions": [
         "validation",
         "test"
       ],
-      "selection": "all_arms"
+      "selection": "all_arms",
+      "fixed_source": "296a2906b3719e43ed1601eeb1b6d7c1643669a4",
+      "supplement": "equalized_eye_weights_after_validation_before_test"
     }
   },
   "historical_test_reproductions": [

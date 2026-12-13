@@ -91,3 +91,17 @@ def test_reloaded_predictions_and_pixel_coverage(tmp_path):
         assert audit[arm]['reference_pixels'] >= 256
     w = np.array([[.5, 0., .5], [.75, .15, .1]])
     np.testing.assert_allclose(forest.weighted_median(np.array([2., 3., 4.]), w), [3., 2.])
+
+
+def test_equal_effective_eyes():
+    probabilities = dict(PM=np.full((2, 4), .25),
+                         a=np.array([[0., .5, .5, 0.], [.25, .25, .25, .25]]),
+                         b=np.array([[.4, .1, .2, .3], [.5, 0., .5, 0.]]))
+    adjusted = forest.equalize_effective_eyes(probabilities)
+    for name in ('a', 'b'):
+        assert np.all(adjusted[name] >= 0)
+        np.testing.assert_allclose(adjusted[name].sum(1), 1.)
+        np.testing.assert_allclose(adjusted[name][1], probabilities['PM'][1])
+    np.testing.assert_allclose(adjusted['b'][0], probabilities['b'][0])
+    np.testing.assert_allclose(np.linalg.norm(adjusted['a'], axis=1),
+                               np.linalg.norm(adjusted['b'], axis=1))
