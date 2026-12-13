@@ -2769,7 +2769,7 @@
   },
   "campaign_state": {
     "status": "historical_replay",
-    "date": "2026-12-13",
+    "date": "2026-12-14",
     "completed_through": "086",
     "private_summary_verified": true,
     "public_summary": "STAGE_066_080.md",
@@ -2794,7 +2794,7 @@
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
     "final_report_model": "012",
-    "active_historical_replay": "055"
+    "active_historical_replay": "065"
   },
   "budget_policy_before_20261116": {
     "scope": "concrete_improvement_proposal",
@@ -9101,10 +9101,12 @@
     "original_test": "missing",
     "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
     "test_after_alignment_only": true,
-    "active": "055",
+    "active": "065",
     "queued": [
-      "065",
       "057"
+    ],
+    "completed": [
+      "055"
     ]
   },
   "stage_066_080": {
