@@ -2183,7 +2183,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2214,7 +2214,8 @@
       ],
       "start_after_group_validation_freeze": "081",
       "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f",
-      "source_audit": "PASS"
+      "source_audit": "PASS",
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "083",
@@ -2228,7 +2229,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2395,6 +2396,45 @@
       "start_after_group_validation_freeze": "085",
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
       "source_audit": "PASS"
+    },
+    {
+      "id": "087",
+      "parent": "066",
+      "parent_source_commit": "fc5dc16b4fd891318572709c0fcaaceb18173dc1",
+      "proposal_id": "radial_harmonic_meridian_flow",
+      "proposal": "ITERATION_087.md",
+      "config": "configs/iteration087.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "086",
+      "start_after_historical_reproduction": "057_native_independent_test_v1",
+      "implementation_commit": "1b641fbc68d99ddf9c7ba15c9899caf79bae2762",
+      "primary_versus": "066"
     }
   ],
   "artifact_policy": {
@@ -2589,19 +2629,20 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "087",
+    "next_new_proposal": "088",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "081",
-      "082"
+      "082",
+      "083"
     ],
-    "latest_completed_trial": "081",
-    "active_trial": "082",
+    "latest_completed_trial": "082",
+    "active_trial": "083",
     "queued_trials": [
-      "083",
       "084",
       "085",
-      "086"
+      "086",
+      "087"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
@@ -8164,6 +8205,9 @@
       "084",
       "085",
       "086"
+    ],
+    "radial_harmonic_meridian_flow": [
+      "087"
     ]
   },
   "native_replay_series": {
