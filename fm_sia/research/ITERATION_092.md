@@ -42,7 +42,7 @@ $$
 
 分别报告 Validation 和 Test 的共同有效域 PSNR、SSIM、RMSE、MAE，相对平均变化参照的整图误差改善、高通 RMSE 和校正配对率。临床报告幅值 MAE、RMSE，向量 RMSE，稳定和非零轴位 MAE 与对应覆盖。非零组实测幅值大于 $10^{-8}$ D，稳定组至少 0.1 D，预测轴未定义时按 90° 计。
 
-[模型](../cddpm/model/polar_risk.py) · [配置](configs/iteration092.json) · [数值积分与回载检查](../tests/test_polar_risk.py)
+[模型](../cddpm/model/polar_risk.py) · [配置](configs/iteration092.json) · [数值积分与回载检查](../tests/test_polar_risk.py) · [同权重读出及配对估计](detail_metrics/polar_risk_controls.py)
 
 ## 备注
 
