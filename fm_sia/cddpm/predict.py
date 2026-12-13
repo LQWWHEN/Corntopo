@@ -115,6 +115,8 @@ def predict_case(model, args, stats, device, pre_path, clinical_values, sample_i
     raw = np.where(mask, raw, np.nan)
     result = dict(sample_id=str(sample_id), model=args.model, clinical_columns=args.conditions,
                   input_map=args.input_maps, output_map=args.output_maps)
+    if getattr(args, 'image_backbone', None) == 'meridian_flow':
+        result.update(point_estimator='deterministic radial harmonic power flow', point_ode_steps=model.sample_steps)
     if getattr(args, 'curvature_flow', 'none') != 'none':
         result.update(curvature_flow=args.curvature_flow, point_estimator='deterministic power flow',
                       point_ode_steps=0 if args.curvature_flow == 'source' else model.sample_steps)

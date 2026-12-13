@@ -101,7 +101,7 @@ def get_args(argv=None):
                    help='SIA feature readout in lab coordinates, the preoperative axis frame, with clinical-query spatial pooling, or with multiscale angular moments')
     p.add_argument('--image_loss_units', choices=['normalized','diopter'], default='normalized',
                    help='Axial direct FRONT velocity loss: normalized pixels or physical D / sia_ref')
-    p.add_argument('--image_backbone', choices=['unet','fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno','half_turn_fno','moment_routed_fno', 'aperture_fno', 'power_change_fno','joint_function_flow','graph_flow'], default=None,
+    p.add_argument('--image_backbone', choices=['unet','fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno','half_turn_fno','moment_routed_fno', 'aperture_fno', 'power_change_fno','joint_function_flow','graph_flow','meridian_flow'], default=None,
                    help='Axial direct FM-SIA velocity network; historical models retain UNet')
     p.add_argument('--affine_function_flow', action='store_true',
                    help='Fit an affine latent field and report the transported conditional mean')
@@ -242,6 +242,17 @@ def check_args(a):
     graph_flow_endpoint = getattr(a, 'graph_flow_endpoint', 'none') != 'none'
     mixture_endpoint = getattr(a, 'clinical_mixture_endpoint', False)
     curvature_flow = getattr(a, 'curvature_flow', 'none') != 'none'
+    meridian_flow = a.image_backbone == 'meridian_flow'
+    if meridian_flow:
+        from case_context import CASE_FIELDS
+        if (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct' or not a.mean_change_reference
+                or a.conditions != CASE_FIELDS or a.fusion_method != 'film' or a.image_size != 128
+                or a.eye_frame != 'native' or a.reconstruction_domain != 'valid' or a.image_loss_units != 'diopter'
+                or a.ode_solver != 'euler' or a.sample_steps != 100 or a.eval_samples != 1 or a.use_ema
+                or a.axis_loss_min_magnitude != .1 or a.sia_ref != 1 or a.best_metric != 'MAE'
+                or a.polar_ablation != 'none' or a.polar_component_objective or a.zero_polar_bias
+                or a.clinical_keep_fields is not None):
+            raise ValueError('Meridian flow requires the native four-field polar 100-step mean-change protocol')
     if curvature_flow:
         from case_context import CASE_FIELDS
         if (a.model != 'fm_sia' or a.sia_prediction != 'polar_direct' or a.image_backbone != 'power_change_fno'
@@ -542,7 +553,7 @@ def check_args(a):
         raise ValueError('Early clinical FiLM requires the polar-direct conditional FNO')
     if a.image_backbone == 'power_change_fno' and a.eye_frame != 'native':
         raise ValueError('The power change state uses the native preoperative map')
-    if a.mean_change_reference and (a.image_backbone not in ('power_change_fno','graph_flow') or a.augmentation != 'none'
+    if a.mean_change_reference and (a.image_backbone not in ('power_change_fno','graph_flow','meridian_flow') or a.augmentation != 'none'
             or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_feature_fusion != 'lab'):
         raise ValueError('Mean power change requires native unaugmented FRONT maps with a mean-change model')
     if a.image_backbone == 'aperture_fno' and a.eye_frame != 'native':
@@ -569,7 +580,7 @@ def check_args(a):
     if a.image_backbone in ('fno','uno','fno_pyramid_control','axis_factorized_fno', 'cosine_operator','blur_unet', 'haar_detail_unet', 'pyramid_readout_unet', 'optical_mode_fno', 'half_turn_fno', 'moment_routed_fno', 'aperture_fno', 'power_change_fno') and (min(*a.fno_modes,a.fno_hidden_channels,a.fno_layers)<1
                                      or not math.isfinite(a.fno_domain_padding) or a.fno_domain_padding<0):
         raise ValueError('Invalid conditional FNO dimensions or padding')
-    if a.image_loss_units == 'diopter' and not (haar_endpoint or transport_endpoint or graph_flow_endpoint or mixture_endpoint or curvature_flow) and (a.model != 'fm_sia' or a.sia_prediction != 'axial_direct'
+    if a.image_loss_units == 'diopter' and not (haar_endpoint or transport_endpoint or graph_flow_endpoint or mixture_endpoint or curvature_flow or meridian_flow) and (a.model != 'fm_sia' or a.sia_prediction != 'axial_direct'
                                            or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT']):
         raise ValueError('Diopter image loss requires axial_direct FM-SIA with FRONT maps')
     if a.sia_feature_fusion == 'preop_frame' and (a.sia_prediction != 'axial_direct' or not set(PRE_VECTOR).issubset(a.conditions)):
@@ -674,6 +685,9 @@ def resolve_device(name, cpu_threads=2):
 
 
 def build_model(args, stats=None):
+    if getattr(args, 'image_backbone', None) == 'meridian_flow':
+        from model.meridian_flow import MeridianFlow
+        return MeridianFlow(args, stats)
     if getattr(args, 'curvature_flow', 'none') != 'none':
         from model.curvature_flow import CurvatureFlow
         return CurvatureFlow(args, stats)
@@ -1264,6 +1278,9 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
         fixed_endpoint = haar_endpoint != 'none' or transport_endpoint != 'none'
         fixed_center = symmetric_flow or shortcut_flow or fixed_endpoint
         point_protocol = dict(point_sampling='deterministic center', point_ode_steps=0) if fixed_center else {}
+        if getattr(args, 'image_backbone', None) == 'meridian_flow':
+            point_protocol.update(point_sampling='deterministic radial harmonic power flow',
+                                  point_ode_steps=model.sample_steps)
         if getattr(args, 'curvature_flow', 'none') != 'none':
             point_protocol.update(curvature_flow=args.curvature_flow, point_sampling='deterministic power flow',
                                   point_ode_steps=0 if args.curvature_flow == 'source' else model.sample_steps)
