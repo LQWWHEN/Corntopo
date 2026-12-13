@@ -40,6 +40,18 @@ def test_centred_gain_and_undefined_axes():
     np.testing.assert_allclose(out['aggregates'][TRIAL]['bias']['mean'], .1)
 
 
+def test_named_kernel_comparison():
+    ids = np.repeat(np.arange(18), 2)
+    y = np.column_stack((np.linspace(.2, 1., len(ids)), np.ones(len(ids))))
+    base = np.column_stack((np.zeros(len(ids)), np.ones(len(ids))))
+    predictions = {'086':base, CONTROL:base, '090':y, '090_1':base}
+    out = summarize([(ids, y, predictions)]*3, list(predictions), anchor='086', trial='090', seed=90)
+    assert out['seed'] == 90 and out['patients'] == 18
+    assert out['both_clinical_means'] and out['adaptive_gain']
+    assert set(out['gains_over']) == {'086', CONTROL}
+    assert out['gains_over'][CONTROL]['Vector_RMSE']['ci95'][0] > 0
+
+
 def test_fixed_penalty_receipt(tmp_path):
     from pathlib import Path
     import sys

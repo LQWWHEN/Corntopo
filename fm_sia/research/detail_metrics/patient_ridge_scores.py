@@ -1,4 +1,4 @@
-"""Compare a learned polar ridge readout with its fixed penalties and parent on aligned eyes."""
+"""Compare a learned polar ridge readout with its fixed control and parent on aligned eyes."""
 
 import numpy as np
 
@@ -51,9 +51,9 @@ def reduce_totals(totals):
                 n=n, nonzero=nz, stable=stable, undefined=nz_missing, stable_undefined=st_missing)
 
 
-def summarize(folds, names):
+def summarize(folds, names, *, anchor=ANCHOR, trial=TRIAL, seed=SEED):
     """Each fold contains a patient ID per eye, a truth matrix and a mapping of predictions."""
-    if len(folds) != 3 or len(set(names)) != len(names) or not {ANCHOR, CONTROL, TRIAL} <= set(names):
+    if len(folds) != 3 or len(set(names)) != len(names) or not {anchor, CONTROL, trial} <= set(names):
         raise ValueError('Need three matched folds and both clinical comparators')
     patients = sorted({p for ids, _, _ in folds for p in ids})
     index = {p:i for i,p in enumerate(patients)}
@@ -65,7 +65,7 @@ def summarize(folds, names):
         columns = np.stack([eye_rows(predictions[n], truth) for n in names], axis=1)
         np.add.at(sums[i], [index[p] for p in ids], columns)
     rows = reduce_totals(sums.sum(axis=1))
-    weights = np.random.default_rng(SEED).multinomial(counts, np.full(counts, 1/counts), size=DRAWS)
+    weights = np.random.default_rng(seed).multinomial(counts, np.full(counts, 1/counts), size=DRAWS)
     joint = np.einsum('bp,fpmd->bfmd', weights, sums, optimize=True)
     draws = reduce_totals(joint)
 
@@ -77,8 +77,8 @@ def summarize(folds, names):
     for j, name in enumerate(names):
         summary[name] = {k:describe(raw[:, j], draws[k][:, :, j]) for k,raw in rows.items()}
     gains = {}
-    for other in (ANCHOR, CONTROL):
-        i, j = names.index(TRIAL), names.index(other)
+    for other in (anchor, CONTROL):
+        i, j = names.index(trial), names.index(other)
         difference = {}
         for key in ('centered_gain', 'SIA_MAE', 'Axis_ge_0p1D_MAE_deg', 'Vector_RMSE'):
             sign = 1 if key == 'centered_gain' else -1
@@ -89,8 +89,8 @@ def summarize(folds, names):
     def positive(record):
         return record['ci95'][0] > 0 and sum(v > 0 for v in record['folds']) >= 2
 
-    recovery = positive(summary[TRIAL]['centered_gain']) and positive(gains[ANCHOR]['centered_gain'])
+    recovery = positive(summary[trial]['centered_gain']) and positive(gains[anchor]['centered_gain'])
     adaptive = (positive(gains[CONTROL]['centered_gain']) and gains[CONTROL]['SIA_MAE']['mean'] > 0)
-    clinical = all(gains[ANCHOR][k]['mean'] > 0 for k in ('SIA_MAE','Axis_ge_0p1D_MAE_deg'))
+    clinical = all(gains[anchor][k]['mean'] > 0 for k in ('SIA_MAE','Axis_ge_0p1D_MAE_deg'))
     return dict(aggregates=summary, gains_over=gains, individual_gain=recovery, adaptive_gain=adaptive,
-                both_clinical_means=clinical, patients=counts, bootstrap_draws=DRAWS, seed=SEED)
+                both_clinical_means=clinical, patients=counts, bootstrap_draws=DRAWS, seed=seed)
