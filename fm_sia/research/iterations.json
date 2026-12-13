@@ -8850,13 +8850,14 @@
       "record": "individual_controls/LIMBAL_FRAME.md",
       "protocol": "individual_controls/limbal_frame_protocol.json",
       "implementation": "individual_controls/limbal_frame.py",
-      "status": "protocol_fixed_before_validation",
+      "status": "validation_test_audited_and_cleaned",
       "partitions": [
         "validation",
         "test"
       ],
       "selection": "all_arms",
-      "test_evaluated": false
+      "test_evaluated": true,
+      "fixed_source": "43090ee0cc9c25dbe8774a9c5ade70f5f3386681"
     }
   },
   "historical_test_reproductions": [
