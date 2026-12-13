@@ -111,8 +111,8 @@ def get_args(argv=None):
                    help='Integrate individual departures from the training-fold mean power change')
     p.add_argument('--tomography', choices=['none', 'full', 'rings', 'support'], default='none',
                    help='Preoperative posterior curvature and pachymetry conditioning')
-    p.add_argument('--curvature_flow', choices=['none', 'local', 'pooled', 'source', 'exchange'], default='none',
-                   help='Match two-scale power flow prefixes with local, pooled, zero or coupled rates')
+    p.add_argument('--curvature_flow', choices=['none', 'local', 'pooled', 'source', 'exchange', 'projected'], default='none',
+                   help='Match local, pooled or coupled power flow, or use a constant or projected source')
     p.add_argument('--patient_ridge_readout', action='store_true',
                    help='Learn per-eye penalties for patient-excluded amplitude and axial regressions')
     p.add_argument('--split_kernel_readout', action='store_true',
@@ -712,6 +712,9 @@ def build_model(args, stats=None):
     if getattr(args, 'curvature_flow', 'none') == 'exchange':
         from model.exchange_flow import ExchangeFlow
         return ExchangeFlow(args, stats)
+    if getattr(args, 'curvature_flow', 'none') == 'projected':
+        from model.projected_power import ProjectedPowerFlow
+        return ProjectedPowerFlow(args, stats)
     if getattr(args, 'curvature_flow', 'none') != 'none':
         from model.curvature_flow import CurvatureFlow
         return CurvatureFlow(args, stats)
@@ -1321,7 +1324,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                                   point_ode_steps=model.sample_steps)
         if getattr(args, 'curvature_flow', 'none') != 'none':
             point_protocol.update(curvature_flow=args.curvature_flow, point_sampling='deterministic power flow',
-                                  point_ode_steps=0 if args.curvature_flow == 'source' else model.sample_steps)
+                                  point_ode_steps=0 if args.curvature_flow in ('source', 'projected') else model.sample_steps)
         if symmetric_flow:
             point_protocol['symmetric_residual_flow'] = True
         if shortcut_flow:
