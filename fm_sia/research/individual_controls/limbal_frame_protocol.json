@@ -1,0 +1,104 @@
+{
+  "id": "limbal_frame_regression_v1",
+  "role": "fixed_registration_control",
+  "folds": [
+    1,
+    2,
+    3
+  ],
+  "fields": [
+    "pre_age_years",
+    "pre_GENERAL DATA_Cornea Front Astig",
+    "pre_GENERAL DATA_K Max (Front)",
+    "pre_GENERAL DATA_Pachy Min"
+  ],
+  "geometry": [
+    "pre_CORNEA EDGE_Cornea Center Pos X (related to apex, [mm])",
+    "pre_CORNEA EDGE_Cornea Center Pos Y (related to apex, [mm])",
+    "pre_GENERAL DATA 2_HWTW"
+  ],
+  "grid_mm": 0.1,
+  "vertex": [
+    64,
+    64
+  ],
+  "aperture_mm": 4.5,
+  "band_centers_mm": [
+    0.75,
+    2.25,
+    3.75
+  ],
+  "band_width_mm": 0.75,
+  "angular_core_mm": 0.1,
+  "ridge_penalty_per_row": 0.2,
+  "stable_axis_D": 0.1,
+  "arms": [
+    "PM",
+    "support_native",
+    "support_xy",
+    "support_size",
+    "power_native",
+    "power_xy",
+    "power_size"
+  ],
+  "primary_contrasts": [
+    [
+      "power_size",
+      "power_xy"
+    ]
+  ],
+  "contrasts": [
+    [
+      "power_size",
+      "power_xy"
+    ],
+    [
+      "power_xy",
+      "power_native"
+    ],
+    [
+      "power_size",
+      "power_native"
+    ],
+    [
+      "support_size",
+      "support_xy"
+    ],
+    [
+      "support_xy",
+      "support_native"
+    ],
+    [
+      "power_size",
+      "support_size"
+    ],
+    [
+      "power_xy",
+      "support_xy"
+    ],
+    [
+      "power_native",
+      "support_native"
+    ],
+    [
+      "power_size",
+      "PM"
+    ],
+    [
+      "power_native",
+      "PM"
+    ]
+  ],
+  "primary_metrics": [
+    "MAE",
+    "SIA_MAE",
+    "Vector_RMSE",
+    "Axis_ge_0p1D_MAE_deg"
+  ],
+  "bootstrap": {
+    "seed": 20261213,
+    "repetitions": 2000,
+    "unit": "patient"
+  },
+  "selection": "Fixed comparisons only. Report all arms, freeze validation predictions and parameters before Test, reuse them without retraining and clean after verification."
+}

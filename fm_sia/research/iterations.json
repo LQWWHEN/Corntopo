@@ -2749,11 +2749,13 @@
       "085_5",
       "086_1",
       "086_2",
-      "086_3"
+      "086_3",
+      "086_4"
     ],
-    "latest_completed_trial": "086_2",
-    "active_trial": "086_3",
+    "latest_completed_trial": "086_3",
+    "active_trial": "086_4",
     "queued_trials": [
+      "086_5",
       "087",
       "088",
       "089"
@@ -8672,12 +8674,14 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_086_3.md",
       "config": "configs/tuning/086_3.json",
       "test_evaluated": false,
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
-      "recipe_commit": "5ab9a595d28c946cdad1c577005143693a38d05c"
+      "recipe_commit": "5ab9a595d28c946cdad1c577005143693a38d05c",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "086_4",
@@ -8693,10 +8697,12 @@
       "change": {
         "lambda_sia": 2.0
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_086_4.md",
       "config": "configs/tuning/086_4.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "recipe_commit": "96790da4fb812b69e40fa0a4c9c8079256f458c7"
     },
     {
       "id": "086_5",
@@ -8712,10 +8718,12 @@
       "change": {
         "lambda_axis": 0.5
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_086_5.md",
       "config": "configs/tuning/086_5.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "recipe_commit": "96790da4fb812b69e40fa0a4c9c8079256f458c7"
     }
   ],
   "campaign_status": "validation_running",
@@ -8835,6 +8843,20 @@
       "outcome": "paired_highpass_remaining_skill",
       "models": "initial_only",
       "selection": false
+    },
+    "limbal_frame": {
+      "role": "fixed_registration_control",
+      "source": "f50bf37d5e7bb7abf9b0296721e43a1a04059dac",
+      "record": "individual_controls/LIMBAL_FRAME.md",
+      "protocol": "individual_controls/limbal_frame_protocol.json",
+      "implementation": "individual_controls/limbal_frame.py",
+      "status": "protocol_fixed_before_validation",
+      "partitions": [
+        "validation",
+        "test"
+      ],
+      "selection": "all_arms",
+      "test_evaluated": false
     }
   },
   "historical_test_reproductions": [
