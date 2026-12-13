@@ -2490,7 +2490,9 @@
       "start_after_historical_reproduction": "054_5_native_independent_test_v1",
       "implementation_commit": "7b664a2d0e141b9c7a08340c7799a889edfa22ee",
       "primary_versus": "085_4",
-      "parent_recipe_commit": "56e2fec567bbb805cb707ece6d181338a49d67c2"
+      "parent_recipe_commit": "56e2fec567bbb805cb707ece6d181338a49d67c2",
+      "source_commit": "171bea3857bbd30c3c75119d2bbdb60bc00895db",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
