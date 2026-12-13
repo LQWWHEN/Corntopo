@@ -115,6 +115,8 @@ def get_args(argv=None):
                    help='Match two-scale power flow prefixes with local, pooled, zero or coupled rates')
     p.add_argument('--patient_ridge_readout', action='store_true',
                    help='Learn per-eye penalties for patient-excluded amplitude and axial regressions')
+    p.add_argument('--split_kernel_readout', action='store_true',
+                   help='Learn separate nonlinear polar features with shared image modulation')
     p.add_argument('--case_context_flow', action='store_true',
                    help='Integrate image and SIA residuals around a same-fold patient context')
     p.add_argument('--symmetric_residual_flow', action='store_true',
@@ -244,6 +246,12 @@ def check_args(a):
     graph_flow_endpoint = getattr(a, 'graph_flow_endpoint', 'none') != 'none'
     mixture_endpoint = getattr(a, 'clinical_mixture_endpoint', False)
     curvature_flow = getattr(a, 'curvature_flow', 'none') != 'none'
+    if getattr(a, 'split_kernel_readout', False):
+        if (a.curvature_flow != 'source' or a.eye_frame != 'native' or a.augmentation != 'none'
+                or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
+                or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source
+                or a.patient_ridge_readout or case_context_flow):
+            raise ValueError('Split kernels require the native source-only power flow and fixed polar losses')
     if getattr(a, 'patient_ridge_readout', False):
         if (a.curvature_flow != 'local' or a.eye_frame != 'native' or a.augmentation != 'none'
                 or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
@@ -695,6 +703,9 @@ def build_model(args, stats=None):
     if getattr(args, 'image_backbone', None) == 'meridian_flow':
         from model.meridian_flow import MeridianFlow
         return MeridianFlow(args, stats)
+    if getattr(args, 'split_kernel_readout', False):
+        from model.split_kernel import SplitKernelFlow
+        return SplitKernelFlow(args, stats)
     if getattr(args, 'patient_ridge_readout', False):
         from model.patient_ridge import PatientRidgeFlow
         return PatientRidgeFlow(args, stats)
@@ -996,7 +1007,7 @@ def saved_config_value(config, key):
         return False
     if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow', 'supervised_function_basis',
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
-               'clinical_mixture_endpoint', 'patient_ridge_readout') and key not in config:
+               'clinical_mixture_endpoint', 'patient_ridge_readout', 'split_kernel_readout') and key not in config:
         return False
     if key in ('tomography', 'curvature_flow') and key not in config:
         return 'none'
@@ -1365,6 +1376,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                                  else 'norm and axis of the deterministic center vector' if fixed_center
                                  else 'norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
                                  else 'deterministic preoperative-velocity-coupled magnitude/phase vector head' if getattr(args, 'sia_velocity_coupling', False)
+                                 else 'split feature kernels with identity control' if getattr(args, 'split_kernel_readout', False)
                                  else 'query-conditioned patient ridge with fixed-penalty control' if getattr(args, 'patient_ridge_readout', False)
                                  else 'deterministic preoperative-only magnitude/phase physical vector head' if getattr(args, 'sia_prediction', 'flow') == 'polar_direct'
                                  else 'deterministic preoperative-only spatial-moment vector head' if getattr(args, 'sia_prediction', 'flow') == 'axial_direct'
@@ -1385,6 +1397,8 @@ def run_config(args):
         del config['graph_flow_endpoint']
     if not config.get('clinical_mixture_endpoint'):
         config.pop('clinical_mixture_endpoint', None)
+    if not config.get('split_kernel_readout'):
+        config.pop('split_kernel_readout', None)
     if not config.get('patient_ridge_readout'):
         config.pop('patient_ridge_readout', None)
     return config
@@ -1600,6 +1614,14 @@ def run_fold(args, df, fold, device):
             raise ValueError('Patient ridge statistics changed on resume')
         stats['patient_ridge'] = fitted
         training_kwargs['references'] = references
+    if getattr(args, 'split_kernel_readout', False):
+        from model.split_kernel import fit_split_kernel
+        fitted, references, training_support = fit_split_kernel(
+            args, df, fold['train'], stats['image'], stats['clinical'], device)
+        if ckpt and fitted != stats['split_kernel']:
+            raise ValueError('Split kernel support changed on resume')
+        stats['split_kernel'] = fitted
+        training_kwargs['references'] = references
     json_save(folder/'normalization.json', normalization_record(stats))
     partitions = ('train','val') if args.validation_only else ('train','val','test')
     datasets = {part: make_dataset(args, df, fold[part], stats, training=part == 'train',
@@ -1648,6 +1670,8 @@ def run_fold(args, df, fold, device):
             entry = dict(epoch=epoch+1, train=losses, train_seconds=train_seconds)
             eval_model = ema.ema_model if ema else model
             if epoch == 0 or (epoch+1) % args.eval_every == 0 or epoch+1 == args.epochs:
+                if getattr(args, 'split_kernel_readout', False):
+                    eval_model.compile_support()
                 visualize_epoch(eval_model,datasets['val'],device,args,stats,epoch+1,folder/'visual')
                 metrics = evaluate(eval_model, loaders['val'], device, args, stats,
                     folder/'val_results'/f'epoch_{epoch+1:04d}',partition='val')

@@ -1,0 +1,205 @@
+"""Learn two clinical feature maps through patient-deleted ridge and a shared power source."""
+
+import hashlib
+
+import numpy as np
+import torch
+from torch import nn
+
+from dataloader import numeric_features, read_raw_map
+from model.curvature_flow import CurvatureFlow
+from patient_cv import _labels_and_groups
+
+
+RADIUS_DIM, PHASE_DIM = 19, 34
+PENALTY = .2
+STABLE = .1
+
+
+def quadrature():
+    """Normalized continuous ring weights, one- and two-cycle moments in device coordinates."""
+    row, col = np.indices((128, 128))
+    x, y = (col - 64) * .1, (64 - row) * .1
+    r = np.hypot(x, y)
+    unit = (x + 1j * y) / np.maximum(r, .1)
+    basis = np.stack((np.ones_like(r), unit.real, unit.imag, (unit**2).real, (unit**2).imag))
+    bands = np.exp(-.5 * ((r - np.array([.75, 2.25, 3.75])[:, None, None]) / .75)**2) * (r <= 4.5)
+    bands /= bands.sum(axis=(1, 2), keepdims=True)
+    return torch.from_numpy((bands[:, None] * basis).reshape(15, -1))
+
+
+def moments(pre, mask, clinical, grid):
+    """Equivalent to the native arm of the fixed input-factor experiment."""
+    visible = mask.bool()
+    observed = (visible.flatten(1).to(grid) @ grid.T).view(-1, 3, 5)
+    image = torch.where(visible, pre, 0.).flatten(1).to(grid)
+    totals = (image @ grid.T).view(-1, 3, 5)
+    mass = observed[:, :, :1]
+    full = grid.sum(dim=1).view(1, 3, 5)
+    support = torch.cat([mass, observed[:, :, 1:] - full[:, :, 1:]], dim=2)
+    denom = mass.clamp_min(1e-15)
+    mean = totals[:, :, :1] / denom
+    angular = (totals[:, :, 1:] - mean * observed[:, :, 1:]) / denom
+    power = torch.cat((mean, angular), dim=2)
+    return torch.cat((clinical.to(grid), support.flatten(1), power.flatten(1)), dim=1)
+
+
+def patient_references(patients, q):
+    """Only an inclusion mask and the retained median enter each training example."""
+    group = np.asarray(patients)
+    magnitude = q.norm(dim=1).cpu().numpy()
+    masks = {}
+    for patient in dict.fromkeys(patients):
+        keep = group != patient
+        if not np.any(keep & (magnitude >= STABLE)):
+            raise ValueError('Need a stable SIA vector after each patient deletion')
+        masks[patient] = np.r_[keep.astype(np.float64), np.median(magnitude[keep])]
+    return [masks[patient] for patient in patients]
+
+
+@torch.no_grad()
+def fit_split_kernel(args, frame, labels, image, clinical, device):
+    """Build an in-memory support bank. Only predictor scales and a digest go to fold statistics."""
+    _, patient, _ = _labels_and_groups(frame)
+    groups = [patient[k] for k in labels]
+    if set(groups).intersection(patient[k] for k in patient.keys() - set(labels)):
+        raise ValueError('A patient spans training and held-out partitions')
+    rows = frame.set_index('label_index').loc[labels]
+    raw = numeric_features(rows, args.conditions).astype(np.float32)
+    covariates = (raw - np.asarray(clinical['mean'], np.float32)) / np.asarray(clinical['std'], np.float32)
+    values, masks = [], []
+    for k in labels:
+        pre, known = read_raw_map(args.data_root, 'FRONT', k, 'pre', args.image_size, args.invalid_zero)
+        values.append(np.where(known, (pre - image['minimum']) / image['scale'], 0.).astype(np.float32))
+        masks.append(known)
+    x = moments(torch.from_numpy(np.stack(values))[:, None], torch.from_numpy(np.stack(masks))[:, None],
+                torch.from_numpy(covariates), quadrature())
+    center, std = x.mean(0), x.std(0, unbiased=False)
+    scale = torch.where(std >= 1e-8, std, 1.)
+    x = (x - center) / scale
+    q = torch.from_numpy(numeric_features(rows, args.sia_columns)).double()
+    references = patient_references(groups, q)
+    digest = hashlib.sha256()
+    for array in (x.numpy(), q.numpy(), np.stack(references)):
+        digest.update(np.ascontiguousarray(array, dtype='<f8').tobytes())
+    stats = dict(center=center.tolist(), scale=scale.tolist(), support_sha256=digest.hexdigest())
+    return stats, dict(zip(labels, references, strict=True)), (x.to(device), q.to(device))
+
+
+def regress(z, y, include, intercept=None):
+    """Batched slopes with support-specific centering and a separate location estimate."""
+    weights = include / include.sum(1, keepdim=True)
+    mean = weights @ z
+    centered = z[None] - mean[:, None]
+    left = (weights[..., None] * centered).transpose(1, 2)
+    gram = left @ centered
+    cross = left @ y
+    regularizer = torch.eye(z.shape[1], device=z.device, dtype=z.dtype) * PENALTY
+    slopes = torch.linalg.solve(gram + regularizer, cross)
+    location = weights @ y if intercept is None else intercept
+    bias = location - (mean[:, None] @ slopes).squeeze(1)
+    return torch.cat((bias[:, None], slopes), dim=1)
+
+
+def solve_pair(features, q, references):
+    radius, phase = features
+    length = q.norm(dim=1, keepdim=True)
+    if references is None:
+        include = q.new_ones(1, len(q))
+        # torch.median returns the lower value for an even support.
+        mid = len(q) // 2
+        middle = length.flatten().sort().values[(len(q)-1)//2:mid+1].mean().view(1, 1)
+    else:
+        include, middle = references[:, :-1], references[:, -1:]
+    stable = include * (length.T >= STABLE).to(include)
+    return (regress(radius, length, include, middle),
+            regress(phase, q / length.clamp_min(1e-12), stable))
+
+
+def polar(features, coefficients):
+    def apply(x, w):
+        return w[:, 0] + (x[:, None] @ w[:, 1:]).squeeze(1)
+    amplitude = apply(features[0], coefficients[0]).squeeze(1).clamp_min(0.)
+    raw = apply(features[1], coefficients[1])
+    unit = torch.where(raw.norm(dim=-1, keepdim=True) > 1e-10, raw, raw.new_tensor([1., 0.]))
+    angle = torch.atan2(unit[:, 1], unit[:, 0])
+    vector = amplitude[:, None] * torch.stack((angle.cos(), angle.sin()), dim=1)
+    return vector, amplitude, angle
+
+
+def branch(width):
+    mapping = nn.Sequential(nn.Linear(width, 24), nn.SiLU(), nn.Linear(24, width), nn.Tanh())
+    nn.init.zeros_(mapping[2].weight)
+    nn.init.zeros_(mapping[2].bias)
+    return mapping
+
+
+class SplitKernelFlow(CurvatureFlow):
+    """Two nonlinear maps define the inner products for regression and modulate the image FNO."""
+
+    def __init__(self, args, stats):
+        super().__init__(args, stats)
+        del self.sia_readout
+        for key in ('center', 'scale'):
+            values = torch.tensor(stats['split_kernel'][key], dtype=torch.float64)
+            self.register_buffer('input_' + key, values, persistent=False)
+        self.register_buffer('grid_weights', quadrature(), persistent=False)
+        self.radial_map = branch(RADIUS_DIM)
+        self.phase_map = branch(PHASE_DIM)
+        self.modulation = nn.Linear(RADIUS_DIM + PHASE_DIM, 128, bias=False)
+        self.register_buffer('ready', torch.tensor(False))
+        for name, size in [('radius', (1, RADIUS_DIM+1, 1)), ('direction', (1, PHASE_DIM+1, 2))]:
+            for prefix in ('fit_', 'fixed_'):
+                self.register_buffer(prefix + name, torch.zeros(size, dtype=torch.float64))
+        self.training_support = None
+
+    def transform(self, x):
+        base = (x[:, :RADIUS_DIM], x)
+        changes = (self.radial_map(base[0].float()), self.phase_map(base[1].float()))
+        return tuple(z + dz for z, dz in zip(base, changes, strict=True)), torch.cat(changes, dim=1)
+
+    @torch.no_grad()
+    def compile_support(self):
+        """Refresh the frozen readouts at validation time, before selection and serialization."""
+        x, q = self.training_support
+        mapped, _ = self.transform(x)
+        for name, z in [('fit_', mapped), ('fixed_', (x[:, :RADIUS_DIM], x))]:
+            a, d = solve_pair(z, q, None)
+            getattr(self, name + 'radius').copy_(a)
+            getattr(self, name + 'direction').copy_(d)
+        self.ready.fill_(True)
+
+    def inputs(self, pre, mask, clinical):
+        raw = moments(pre, mask, clinical, self.grid_weights)
+        return (raw - self.input_center) / self.input_scale
+
+    def fields(self, pre, clinical, pre_mask, training_reference=None):
+        known = pre_mask.to(pre)
+        pre = torch.where(known.bool(), pre, 0.)
+        reference = pre + self.reference(pre, known)
+        query, change = self.transform(self.inputs(pre, known, clinical))
+        if self.training:
+            if training_reference is None or self.training_support is None:
+                raise ValueError('Training requires patient-excluded regression support')
+            self.ready.fill_(False)
+            x, q = self.training_support
+            support, _ = self.transform(x)
+            coefficients = solve_pair(support, q, training_reference)
+        else:
+            if training_reference is not None or not self.ready.item():
+                raise ValueError('Evaluation requires the compiled full training fold')
+            coefficients = self.fit_radius, self.fit_direction
+        prediction = tuple(t.to(pre) for t in polar(query, coefficients))
+        spatial = self.unet.prepare_condition(self.condition_encoder(pre), clinical)
+        gain, offset = (.1 * self.modulation(change).tanh())[:, :, None, None].chunk(2, dim=1)
+        condition = spatial * (1 + gain) + offset
+        coeff = self.unet.velocity(torch.cat((reference, condition), dim=1))
+        return reference, self.grid.smooth(coeff[:, :1], known), None, prediction
+
+    @torch.no_grad()
+    def sample(self, pre, clinical=None, noise=None, steps=None, method=None, pre_mask=None):
+        output = super().sample(pre, clinical, noise, steps, method, pre_mask)
+        x = self.inputs(pre, pre_mask, clinical)
+        fixed = polar((x[:, :RADIUS_DIM], x), (self.fixed_radius, self.fixed_direction))
+        output['fixed_ridge_vector'] = fixed[0].to(pre)
+        return output

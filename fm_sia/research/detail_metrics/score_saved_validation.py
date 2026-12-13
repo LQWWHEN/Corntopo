@@ -203,7 +203,8 @@ def evaluate(split_file, data_root, run, partition='validation', reference_run=N
             raise ValueError('Test receipt does not bind the supplied original training run')
     reports = [score_fold(run, fold, args, config.get('mean_change_reference', False), partition, reference_run,
                           exchange=config.get('curvature_flow') == 'exchange',
-                          patient_ridge=config.get('patient_ridge_readout', False))
+                          patient_ridge=(config.get('patient_ridge_readout', False)
+                                         or config.get('split_kernel_readout', False)))
                for fold in folds]
     aggregate = {}
     for key in reports[0]['metrics']:
