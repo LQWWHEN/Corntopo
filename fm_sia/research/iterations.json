@@ -2577,7 +2577,9 @@
       "implementation_commit": "1155e765c61790a309e8ada5f821d6799916579e",
       "primary_versus": "086",
       "clinical_control": "identity_features",
-      "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93"
+      "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93",
+      "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
@@ -2760,12 +2762,12 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "training_validation",
+    "status": "validation_frozen_test_pending",
     "date": "2026-12-13",
     "completed_through": "083",
     "private_summary_verified": true,
     "public_summary": "STAGE_066_080.md",
-    "active_experiment_jobs": 1,
+    "active_experiment_jobs": 0,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -2794,15 +2796,15 @@
       "086_4",
       "086_5"
     ],
-    "latest_completed_trial": "086_4",
-    "active_trial": "086_5",
+    "latest_completed_trial": "086_5",
+    "active_trial": null,
     "queued_trials": [
       "087",
       "088",
       "089",
       "090"
     ],
-    "waiting_for_group": null,
+    "waiting_for_group": "086",
     "last_authorized_new_iteration": null,
     "final_report_model": "012"
   },
@@ -8762,12 +8764,14 @@
       "change": {
         "lambda_axis": 0.5
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_086_5.md",
       "config": "configs/tuning/086_5.json",
       "test_evaluated": false,
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
-      "recipe_commit": "96790da4fb812b69e40fa0a4c9c8079256f458c7"
+      "recipe_commit": "96790da4fb812b69e40fa0a4c9c8079256f458c7",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     }
   ],
   "campaign_status": "validation_running",

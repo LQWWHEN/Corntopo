@@ -1,0 +1,27 @@
+{
+  "group": "tuning_from_085",
+  "group_closed": true,
+  "trial_count": 5,
+  "selected_id": "085_4",
+  "eligible_trials": [
+    "085",
+    "085_1",
+    "085_2",
+    "085_3",
+    "085_4",
+    "085_5"
+  ],
+  "selection_partition": "validation",
+  "decision_sha256": "053def737ebecae04c40a4900dd598ff11233511dbfbc7178704b516011a0961",
+  "test_status": "NOT_STARTED",
+  "policy": "ALL_CONFIGURATION_TESTS.md",
+  "method": "select_post050_group",
+  "test_members": [
+    "085",
+    "085_1",
+    "085_2",
+    "085_3",
+    "085_4",
+    "085_5"
+  ]
+}
