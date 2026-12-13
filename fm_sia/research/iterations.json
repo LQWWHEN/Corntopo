@@ -8865,7 +8865,7 @@
       "record": "individual_controls/NATIVE_FACTORS.md",
       "protocol": "individual_controls/native_factors_protocol.json",
       "implementation": "individual_controls/native_factors.py",
-      "status": "protocol_fixed_before_validation",
+      "status": "validation_test_audited_and_cleaned",
       "partitions": [
         "validation",
         "test"
@@ -8876,7 +8876,8 @@
         "support_measured": "support_native",
         "power_measured": "power_native"
       },
-      "test_evaluated": false
+      "test_evaluated": true,
+      "fixed_source": "3593dc3f39865aadc482d1839ba120d26189e258"
     }
   },
   "historical_test_reproductions": [
