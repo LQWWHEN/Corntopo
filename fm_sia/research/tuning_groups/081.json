@@ -1,0 +1,15 @@
+{
+  "group": "tuning_from_081",
+  "group_closed": true,
+  "trial_count": 0,
+  "selected_id": null,
+  "eligible_trials": [],
+  "selection_partition": "validation",
+  "decision_sha256": "18095d9bf8adc59ddf3d26132ebfb30ba78c078468b82019e39c5c593b381d3f",
+  "test_status": "NOT_STARTED",
+  "policy": "ALL_CONFIGURATION_TESTS.md",
+  "method": "initial_below_tuning_thresholds",
+  "test_members": [
+    "081"
+  ]
+}
