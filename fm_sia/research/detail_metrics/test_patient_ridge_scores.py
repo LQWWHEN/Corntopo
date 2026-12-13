@@ -28,12 +28,28 @@ def test_centred_gain_and_undefined_axes():
     target = vectors(magnitude, axis)
     fixed = vectors(np.full_like(magnitude,.5), axis)
     wrong = vectors(2.-magnitude, axis)
-    correct = vectors(magnitude+.1, axis)
+    correct = vectors(magnitude+.1, axis + 3.)
     models = {TRIAL:correct, CONTROL:fixed, ANCHOR:wrong}
     out = summarize([(ids, target, models)]*3, list(models))
     assert out['patients']==24 and out['bootstrap_draws']==2000
     assert out['individual_gain'] and out['adaptive_gain'] and not out['both_clinical_means']
+    np.testing.assert_allclose(out['gains_over'][ANCHOR]['Axis_ge_0p1D_MAE_deg']['mean'], -3.)
     for n, expected in [(TRIAL,1.),(CONTROL,0.),(ANCHOR,-3.)]:
         scores = out['aggregates'][n]
         np.testing.assert_allclose(scores['centered_gain']['ci95'],expected,atol=1e-11)
     np.testing.assert_allclose(out['aggregates'][TRIAL]['bias']['mean'], .1)
+
+
+def test_fixed_penalty_receipt(tmp_path):
+    from pathlib import Path
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from score_saved_validation import digest, fixed_ridge_scores
+    path = tmp_path/'predictions.csv'
+    path.write_text('label_index,fixed_ridge_delta_X_D,fixed_ridge_delta_Y_D,true_delta_X,true_delta_Y\n'
+                    '2,0,0,.2,0\n1,0,.6,.4,0\n')
+    record = fixed_ridge_scores(path)
+    assert record['cases'] == 2 and record['predictions_sha256'] == digest(path)
+    m = record['metrics']
+    np.testing.assert_allclose([m['SIA_MAE'], m['SIA_RMSE'], m['Vector_RMSE']], [.2,.2,np.sqrt(.28)])
+    assert m['Axis_ge_0p1D_undefined_pred_count'] == 1 and m['Axis_ge_0p1D_MAE_deg'] == 67.5

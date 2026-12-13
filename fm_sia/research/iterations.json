@@ -2534,7 +2534,9 @@
       "primary_versus": "084_4",
       "parent_recipe_commit": "169abdf5a3ca7edfd9de68cfbf94ca59cbb0c75f",
       "clinical_control": "fixed_penalty",
-      "clinical_scoring_commit": "0c907737be472642a8f9ca2f516fb56fda97323d"
+      "clinical_scoring_commit": "0c907737be472642a8f9ca2f516fb56fda97323d",
+      "source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {

@@ -135,7 +135,20 @@ def score_exchange_control(folder, fold, args, partition, reference, normalizati
                 predictions_sha256=digest(manifest), controls_sha256=fingerprint.hexdigest())
 
 
-def score_fold(run, fold, args, expects_saved, partition='validation', reference_run=None, *, exchange=False):
+def fixed_ridge_scores(manifest):
+    """Preserve the matched clinical control in the same selected-prediction audit."""
+    from metrics import axis_metrics
+    data = pd.read_csv(manifest).sort_values('label_index')
+    q = data[['fixed_ridge_delta_X_D', 'fixed_ridge_delta_Y_D']].to_numpy(dtype=np.float64)
+    truth = data[['true_delta_X', 'true_delta_Y']].to_numpy(dtype=np.float64)
+    error = np.linalg.norm(q, axis=1) - np.linalg.norm(truth, axis=1)
+    metrics = dict(SIA_MAE=float(np.mean(np.abs(error))), SIA_RMSE=float(np.sqrt(np.mean(error**2))),
+                   Vector_RMSE=float(np.sqrt(np.mean(np.sum((q-truth)**2, axis=1)))), **axis_metrics(q, truth))
+    return dict(metrics=metrics, cases=len(data), predictions_sha256=digest(manifest))
+
+
+def score_fold(run, fold, args, expects_saved, partition='validation', reference_run=None, *,
+               exchange=False, patient_ridge=False):
     base = run / f'fold_{fold["fold"]:02d}'
     _, directory = PARTITIONS[partition]
     results = base / directory
@@ -173,6 +186,8 @@ def score_fold(run, fold, args, expects_saved, partition='validation', reference
     if exchange:
         report['no_exchange'] = score_exchange_control(results / 'best', fold, args, partition, reference,
                                                        normalization, accumulator.pixels)
+    if patient_ridge:
+        report['fixed_ridge'] = fixed_ridge_scores(results / 'best' / 'predictions.csv')
     return report
 
 
@@ -187,7 +202,8 @@ def evaluate(split_file, data_root, run, partition='validation', reference_run=N
                 or receipt.get('train_config_sha256') != digest(reference_run / 'config.json')):
             raise ValueError('Test receipt does not bind the supplied original training run')
     reports = [score_fold(run, fold, args, config.get('mean_change_reference', False), partition, reference_run,
-                          exchange=config.get('curvature_flow') == 'exchange')
+                          exchange=config.get('curvature_flow') == 'exchange',
+                          patient_ridge=config.get('patient_ridge_readout', False))
                for fold in folds]
     aggregate = {}
     for key in reports[0]['metrics']:
