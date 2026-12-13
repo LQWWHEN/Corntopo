@@ -2632,6 +2632,45 @@
       "secondary_image_endpoint": "paired_remaining_skill_vs_086",
       "source_commit": "b9fbe7efb1658b09ffae6665393affefa704d28d",
       "source_audit": "PASS"
+    },
+    {
+      "id": "092",
+      "parent": "086",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "proposal_id": "linear_circular_risk",
+      "proposal": "ITERATION_092.md",
+      "config": "configs/iteration092.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "091",
+      "implementation_commit": "55e95170f5d866c8de98630bf9a558aa23ebed11",
+      "primary_versus": "086",
+      "secondary_sia_endpoint": "paired_median_vs_mean_decisions"
     }
   ],
   "artifact_policy": {
@@ -2826,7 +2865,7 @@
     "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "092",
+    "next_new_proposal": "093",
     "checkpoint_file_count_status": "temporary_during_historical_replay",
     "temporary_checkpoint_trials": [],
     "latest_completed_trial": "087_5",
@@ -2835,7 +2874,8 @@
       "088",
       "089",
       "090",
-      "091"
+      "091",
+      "092"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
@@ -9288,6 +9328,9 @@
     ],
     "preoperative_projection_flow": [
       "091"
+    ],
+    "linear_circular_risk": [
+      "092"
     ]
   },
   "native_replay_series": {
