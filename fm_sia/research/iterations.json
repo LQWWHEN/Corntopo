@@ -2229,7 +2229,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 3,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2261,7 +2261,8 @@
       "start_after_group_validation_freeze": "082",
       "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f",
       "source_audit": "PASS",
-      "rank_initial_with_tuning": true
+      "rank_initial_with_tuning": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "084",
@@ -2637,11 +2638,14 @@
     "temporary_checkpoint_trials": [
       "081",
       "082",
-      "083"
+      "083",
+      "083_1"
     ],
-    "latest_completed_trial": "082",
-    "active_trial": "083",
+    "latest_completed_trial": "083",
+    "active_trial": "083_1",
     "queued_trials": [
+      "083_2",
+      "083_3",
       "084",
       "085",
       "086",
@@ -8075,10 +8079,12 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_083_1.md",
       "config": "configs/tuning/083_1.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f",
+      "recipe_commit": "c885aa5eb50a314737f99eba40f92b6b5fb759a8"
     },
     {
       "id": "083_2",
@@ -8094,10 +8100,12 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_083_2.md",
       "config": "configs/tuning/083_2.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f",
+      "recipe_commit": "c885aa5eb50a314737f99eba40f92b6b5fb759a8"
     },
     {
       "id": "083_3",
@@ -8113,10 +8121,12 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_083_3.md",
       "config": "configs/tuning/083_3.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "5b02129d29c6017c08b714d6df43253a8ac58e2f",
+      "recipe_commit": "c885aa5eb50a314737f99eba40f92b6b5fb759a8"
     }
   ],
   "campaign_status": "validation_running",
@@ -8206,7 +8216,20 @@
     "patient_weighted_correction_gain": "detail_metrics/CORRECTION_BENEFIT.md",
     "paired_spatial_frequency": "detail_metrics/RESIDUAL_FREQUENCY.md",
     "paired_power_second_difference": "detail_metrics/POWER_SECOND_DIFFERENCE.md",
-    "sia_image_bridge": "detail_metrics/SIA_IMAGE_BRIDGE.md"
+    "sia_image_bridge": "detail_metrics/SIA_IMAGE_BRIDGE.md",
+    "patient_forest": {
+      "role": "fixed_regression_control",
+      "source": "f50bf37d5e7bb7abf9b0296721e43a1a04059dac",
+      "record": "individual_controls/PATIENT_FOREST.md",
+      "protocol": "individual_controls/patient_forest_protocol.json",
+      "implementation": "individual_controls/patient_forest.py",
+      "status": "preregistered",
+      "partitions": [
+        "validation",
+        "test"
+      ],
+      "selection": "all_arms"
+    }
   },
   "historical_test_reproductions": [
     {

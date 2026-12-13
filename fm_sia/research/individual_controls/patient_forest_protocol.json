@@ -1,0 +1,77 @@
+{
+  "id": "paired_patient_forest_v1",
+  "role": "fixed_regression_control",
+  "folds": [
+    1,
+    2,
+    3
+  ],
+  "fields": [
+    "pre_age_years",
+    "pre_GENERAL DATA_Cornea Front Astig",
+    "pre_GENERAL DATA_K Max (Front)",
+    "pre_GENERAL DATA_Pachy Min"
+  ],
+  "grid_mm": 0.1,
+  "vertex": [
+    64,
+    64
+  ],
+  "radial_edges_mm": [
+    0,
+    1.5,
+    3,
+    4.5
+  ],
+  "tree_count": 200,
+  "seed": 20261213,
+  "min_leaf_patients": 10,
+  "min_donor_patients": 5,
+  "stable_axis_D": 0.1,
+  "arms": [
+    "PM",
+    "clinical",
+    "support",
+    "power"
+  ],
+  "primary_contrasts": [
+    [
+      "power",
+      "support"
+    ]
+  ],
+  "contrasts": [
+    [
+      "power",
+      "support"
+    ],
+    [
+      "power",
+      "clinical"
+    ],
+    [
+      "support",
+      "clinical"
+    ],
+    [
+      "power",
+      "PM"
+    ],
+    [
+      "clinical",
+      "PM"
+    ]
+  ],
+  "primary_metrics": [
+    "MAE",
+    "SIA_MAE",
+    "Vector_RMSE",
+    "Axis_ge_0p1D_MAE_deg"
+  ],
+  "bootstrap": {
+    "seed": 88087,
+    "repetitions": 2000,
+    "unit": "patient"
+  },
+  "selection": "All arms fixed before training. No tuning or ranking for release. Validate, freeze original estimator digests, restore once for Test and clean."
+}
