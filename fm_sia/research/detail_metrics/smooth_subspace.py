@@ -61,7 +61,7 @@ def readouts(sums):
                 energy_fraction=residual / target)
 
 
-def summarize(folds, names):
+def summarize(folds, names, comparisons=()):
     """Joint patient bootstrap over the distinct patient IDs, including visits spanning folds."""
     if len(folds) != 3:
         raise ValueError('Use the three fixed patient folds')
@@ -89,5 +89,16 @@ def summarize(folds, names):
             record[k] = dict(mean=float(values.mean()), sd=float(values.std()), folds=values.tolist(),
                              ci95=[float(low), float(high)])
         aggregates[name] = record
-    return dict(aggregates=aggregates, unique_patients=n, valid_draws=int(good.sum()),
-                bootstrap_draws=BOOTSTRAP_DRAWS, bootstrap_seed=SEED)
+    result = dict(aggregates=aggregates, unique_patients=n, valid_draws=int(good.sum()),
+                  bootstrap_draws=BOOTSTRAP_DRAWS, bootstrap_seed=SEED)
+    if comparisons:
+        paired = {}
+        for a, b in comparisons:
+            j, k = names.index(a), names.index(b)
+            values = by_fold['remaining_skill'][:, j] - by_fold['remaining_skill'][:, k]
+            delta = boot['remaining_skill'][:, :, j] - boot['remaining_skill'][:, :, k]
+            interval = np.quantile(delta.mean(axis=1), [.025, .975])
+            paired[a + '-' + b] = dict(mean=float(values.mean()), folds=values.tolist(),
+                                       ci95=interval.tolist(), favorable_folds=int((values > 0).sum()))
+        result['paired_remaining_skill'] = paired
+    return result
