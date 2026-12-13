@@ -2429,7 +2429,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2768,7 +2768,7 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "historical_replay",
+    "status": "training_validation",
     "date": "2026-12-14",
     "completed_through": "086",
     "private_summary_verified": true,
@@ -2777,24 +2777,24 @@
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
-    "stop_after": null,
+    "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "091",
-    "checkpoint_file_count_status": "temporary_during_historical_replay",
-    "temporary_checkpoint_trials": [],
+    "checkpoint_file_count_status": "temporary_during_training",
+    "temporary_checkpoint_trials": [
+      "087"
+    ],
     "latest_completed_trial": "086_5",
-    "active_trial": null,
+    "active_trial": "087",
     "queued_trials": [
-      "087",
       "088",
       "089",
       "090"
     ],
     "waiting_for_group": null,
-    "last_authorized_new_iteration": null,
-    "final_report_model": "012",
-    "active_historical_replay": "057"
+    "last_authorized_new_iteration": "100",
+    "final_report_model": "012"
   },
   "budget_policy_before_20261116": {
     "scope": "concrete_improvement_proposal",
@@ -8826,7 +8826,7 @@
     }
   ],
   "campaign_status": "validation_running",
-  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。 增加经典与近期表格方法的 SIA 连续回归对照。 2026-12-06 用户指定所有训练均在项目远程服务器进行，包括模型训练、超参数实验和训练性试跑。本地用于代码编辑、读取结果、复算指标和归档。 2026-12-06 用户要求所有完整实验配置报告 Test。按验证集选择各折原权重，先冻结组内调参与验证排序，再对包括未达标初始项、各调参和固定对照在内的全部配置分别测试。完成该配置测试与验收后清理临时权重。既有测试优先复用，缺失与复现单列。测试不用于选参或决定后续研究。",
+  "latest_user_scope": "2026-12-06 从 066 恢复长期研究。先验证平均图、个体残差指标和二维平移，再探索新的流匹配与神经算子。每 60 分钟核验训练，沿用三折、验证选优及权重清理协议。 增加经典与近期表格方法的 SIA 连续回归对照。 2026-12-06 用户指定所有训练均在项目远程服务器进行，包括模型训练、超参数实验和训练性试跑。本地用于代码编辑、读取结果、复算指标和归档。 2026-12-06 用户要求所有完整实验配置报告 Test。按验证集选择各折原权重，先冻结组内调参与验证排序，再对包括未达标初始项、各调参和固定对照在内的全部配置分别测试。完成该配置测试与验收后清理临时权重。既有测试优先复用，缺失与复现单列。测试不用于选参或决定后续研究。 2026-12-14 用户更新。100 是最后一个新方案。完成至 100 的适用调参、冻结选择、各完整配置的三折 Test、验收和临时权重清理后暂停新迭代，禁止启动 101。汇总本阶段各轮方向和有价值的发现。按验证集挑选几个表现较好的代表方案，开展逐模块消融并形成一份完整私有报告。消融单列为固定对照，保持原数据划分、实验公平、全配置 Test 和权重清理规则。交付后暂停，恢复需新的用户指令。",
   "supplemental_010_050": {
     "status": "completed",
     "method": "SUPPLEMENTAL_010_050.md",
@@ -9073,7 +9073,7 @@
   },
   "native_replay_series": {
     "plan_sha256": "59cbee0246cb6355acb3127849a0af4ca3158e408955bce755dfcac4fff20b66",
-    "status": "in_progress",
+    "status": "batch_completed",
     "order": [
       "055",
       "065",
@@ -9101,11 +9101,12 @@
     "original_test": "missing",
     "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
     "test_after_alignment_only": true,
-    "active": "057",
+    "active": null,
     "queued": [],
     "completed": [
       "055",
-      "065"
+      "065",
+      "057"
     ]
   },
   "stage_066_080": {
@@ -9283,5 +9284,19 @@
     "original_test": "missing",
     "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
     "test_after_alignment_only": true
+  },
+  "stage_066_100": {
+    "status": "in_progress",
+    "first": "066",
+    "last": "100",
+    "after_last": "fixed_ablations_then_pause",
+    "selection_input": "frozen_validation_representatives_only",
+    "roles": [
+      "joint",
+      "image",
+      "sia"
+    ],
+    "method": "stage_066_100/README.md",
+    "selector": "stage_066_100/select_anchors.py"
   }
 }
