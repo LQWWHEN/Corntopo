@@ -117,6 +117,8 @@ def get_args(argv=None):
                    help='Learn per-eye penalties for patient-excluded amplitude and axial regressions')
     p.add_argument('--split_kernel_readout', action='store_true',
                    help='Learn separate nonlinear polar features with shared image modulation')
+    p.add_argument('--polar_risk_readout', action='store_true',
+                   help='Learn linear and circular probability scores for absolute-error decisions')
     p.add_argument('--case_context_flow', action='store_true',
                    help='Integrate image and SIA residuals around a same-fold patient context')
     p.add_argument('--symmetric_residual_flow', action='store_true',
@@ -246,6 +248,12 @@ def check_args(a):
     graph_flow_endpoint = getattr(a, 'graph_flow_endpoint', 'none') != 'none'
     mixture_endpoint = getattr(a, 'clinical_mixture_endpoint', False)
     curvature_flow = getattr(a, 'curvature_flow', 'none') != 'none'
+    if getattr(a, 'polar_risk_readout', False):
+        if (a.curvature_flow != 'source' or a.eye_frame != 'native' or a.augmentation != 'none'
+                or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
+                or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source
+                or a.patient_ridge_readout or a.split_kernel_readout or case_context_flow):
+            raise ValueError('Polar risk scores require the native source-only flow with fixed loss weights')
     if getattr(a, 'split_kernel_readout', False):
         if (a.curvature_flow != 'source' or a.eye_frame != 'native' or a.augmentation != 'none'
                 or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
@@ -700,6 +708,9 @@ def resolve_device(name, cpu_threads=2):
 
 
 def build_model(args, stats=None):
+    if getattr(args, 'polar_risk_readout', False):
+        from model.polar_risk import PolarRiskFlow
+        return PolarRiskFlow(args, stats)
     if getattr(args, 'image_backbone', None) == 'meridian_flow':
         from model.meridian_flow import MeridianFlow
         return MeridianFlow(args, stats)
@@ -1010,7 +1021,8 @@ def saved_config_value(config, key):
         return False
     if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow', 'supervised_function_basis',
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
-               'clinical_mixture_endpoint', 'patient_ridge_readout', 'split_kernel_readout') and key not in config:
+               'clinical_mixture_endpoint', 'patient_ridge_readout', 'split_kernel_readout',
+               'polar_risk_readout') and key not in config:
         return False
     if key in ('tomography', 'curvature_flow') and key not in config:
         return 'none'
@@ -1184,6 +1196,8 @@ def sample_batch(model, batch, args, device, *, context_weights=None, reference_
             result['pred_no_exchange'] = outputs[0]['pred_no_exchange']
         if 'fixed_ridge_vector' in outputs[0]:
             result['fixed_ridge_vector'] = outputs[0]['fixed_ridge_vector']
+        if 'risk_masses' in outputs[0]:
+            result.update(risk_masses=outputs[0]['risk_masses'], risk_mean_vector=outputs[0]['risk_mean_vector'])
         if 'optical_sia_vector' in outputs[0]:
             result['optical_sia_vector'] = torch.stack([o['optical_sia_vector'] for o in outputs]).mean(0)
             result['optical_resolved'] = outputs[0]['optical_resolved']
@@ -1273,6 +1287,10 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                         if 'fixed_ridge_vector' in out:
                             x, y = out['fixed_ridge_vector'][j].tolist()
                             row.update(fixed_ridge_delta_X_D=x, fixed_ridge_delta_Y_D=y)
+                        if 'risk_masses' in out:
+                            x, y = out['risk_mean_vector'][j].tolist()
+                            row.update(risk_mean_X_D=x, risk_mean_Y_D=y,
+                                       risk_masses=json.dumps(out['risk_masses'][j].tolist(), allow_nan=False))
                         if 'optical_sia_vector' in out:
                             ox, oy = out['optical_sia_vector'][j].tolist()
                             row.update(optical_delta_X_D=ox, optical_delta_Y_D=oy,
@@ -1379,6 +1397,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                                  else 'norm and axis of the deterministic center vector' if fixed_center
                                  else 'norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
                                  else 'deterministic preoperative-velocity-coupled magnitude/phase vector head' if getattr(args, 'sia_velocity_coupling', False)
+                                 else 'linear and circular medians with mean controls' if getattr(args, 'polar_risk_readout', False)
                                  else 'split feature kernels with identity control' if getattr(args, 'split_kernel_readout', False)
                                  else 'query-conditioned patient ridge with fixed-penalty control' if getattr(args, 'patient_ridge_readout', False)
                                  else 'deterministic preoperative-only magnitude/phase physical vector head' if getattr(args, 'sia_prediction', 'flow') == 'polar_direct'
@@ -1402,6 +1421,8 @@ def run_config(args):
         config.pop('clinical_mixture_endpoint', None)
     if not config.get('split_kernel_readout'):
         config.pop('split_kernel_readout', None)
+    if not config.get('polar_risk_readout'):
+        config.pop('polar_risk_readout', None)
     if not config.get('patient_ridge_readout'):
         config.pop('patient_ridge_readout', None)
     return config
@@ -1471,6 +1492,9 @@ def fit_sia_stats(args, df, labels):
         phase = float(np.arctan2(direction[1],direction[0])) if np.linalg.norm(direction)>1e-12 else 0.
         stats.update(polar_median_magnitude=float(np.median(magnitude)),polar_initial_phase=phase,
                      polar_axis_training_count=int(valid.sum()))
+        if getattr(args, 'polar_risk_readout', False):
+            from model.polar_risk import fit_bins
+            stats['risk_bins'] = fit_bins(magnitude, vector[valid], phase)
     if getattr(args, 'sia_prediction', 'flow') == 'direct':
         stats['median'] = df[df.label_index.isin(labels)][columns].median().tolist()
     if getattr(args, 'eye_frame', 'native') == 'right':
