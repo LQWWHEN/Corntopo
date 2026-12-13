@@ -65,12 +65,12 @@ def features(data, diameter, protocol):
     return {name: np.stack(rows) for name, rows in blocks.items()}, exists
 
 
-def fit(train, post, post_valid, q, protocol):
+def fit(train, post, post_valid, q, protocol, build_features=features):
     present = landmarks(train.geometry)
     if not present.any():
         raise ValueError('No complete training landmarks')
     diameter = np.median(train.geometry[present, 2])
-    designs, _ = features(train, diameter, protocol)
+    designs, _ = build_features(train, diameter, protocol)
     paired = train.front_valid & post_valid
     difference = np.where(paired, post - train.front, 0.)
     mean = mean_where(difference.sum(0, dtype=np.float64), paired.sum(0))
@@ -100,13 +100,13 @@ def fit(train, post, post_valid, q, protocol):
     return state
 
 
-def predict(queries, state, protocol):
+def predict(queries, state, protocol, build_features=features):
     known = queries.front_valid
     anchor = np.where(known, queries.front + state['average_change'], 0.)
     direction = state['direction']
     reference_q = state['median_magnitude'] * direction / np.linalg.norm(direction)
     outputs = {'PM': (anchor.astype(np.float32), np.broadcast_to(reference_q, (len(anchor), 2)))}
-    designs, present = features(queries, float(state['diameter']), protocol)
+    designs, present = build_features(queries, float(state['diameter']), protocol)
     for name, raw in designs.items():
         x = (raw - state[name + '_centers']) / state[name + '_scale']
         delta = x @ state[name + '_map_mag']

@@ -8858,6 +8858,25 @@
       "selection": "all_arms",
       "test_evaluated": true,
       "fixed_source": "43090ee0cc9c25dbe8774a9c5ade70f5f3386681"
+    },
+    "native_factors": {
+      "role": "fixed_input_control",
+      "source": "43090ee0cc9c25dbe8774a9c5ade70f5f3386681",
+      "record": "individual_controls/NATIVE_FACTORS.md",
+      "protocol": "individual_controls/native_factors_protocol.json",
+      "implementation": "individual_controls/native_factors.py",
+      "status": "protocol_fixed_before_validation",
+      "partitions": [
+        "validation",
+        "test"
+      ],
+      "selection": "all_arms",
+      "reuse": {
+        "PM": "PM",
+        "support_measured": "support_native",
+        "power_measured": "power_native"
+      },
+      "test_evaluated": false
     }
   },
   "historical_test_reproductions": [

@@ -1,0 +1,128 @@
+{
+  "id": "native_input_factors_v1",
+  "role": "fixed_input_control",
+  "folds": [
+    1,
+    2,
+    3
+  ],
+  "fields": [
+    "pre_age_years",
+    "pre_GENERAL DATA_Cornea Front Astig",
+    "pre_GENERAL DATA_K Max (Front)",
+    "pre_GENERAL DATA_Pachy Min"
+  ],
+  "geometry": [
+    "pre_CORNEA EDGE_Cornea Center Pos X (related to apex, [mm])",
+    "pre_CORNEA EDGE_Cornea Center Pos Y (related to apex, [mm])",
+    "pre_GENERAL DATA 2_HWTW"
+  ],
+  "grid_mm": 0.1,
+  "vertex": [
+    64,
+    64
+  ],
+  "aperture_mm": 4.5,
+  "band_centers_mm": [
+    0.75,
+    2.25,
+    3.75
+  ],
+  "band_width_mm": 0.75,
+  "angular_core_mm": 0.1,
+  "ridge_penalty_per_row": 0.2,
+  "stable_axis_D": 0.1,
+  "arms": [
+    "PM",
+    "clinical_none",
+    "clinical_available",
+    "clinical_measured",
+    "support_none",
+    "support_available",
+    "support_measured",
+    "power_none",
+    "power_available",
+    "power_measured"
+  ],
+  "primary_contrasts": [
+    [
+      "power_measured",
+      "power_available"
+    ],
+    [
+      "power_available",
+      "power_none"
+    ],
+    [
+      "power_none",
+      "support_none"
+    ],
+    [
+      "support_none",
+      "clinical_none"
+    ]
+  ],
+  "contrasts": [
+    [
+      "power_measured",
+      "power_available"
+    ],
+    [
+      "power_available",
+      "power_none"
+    ],
+    [
+      "power_none",
+      "support_none"
+    ],
+    [
+      "support_none",
+      "clinical_none"
+    ],
+    [
+      "clinical_measured",
+      "clinical_available"
+    ],
+    [
+      "clinical_available",
+      "clinical_none"
+    ],
+    [
+      "support_measured",
+      "support_available"
+    ],
+    [
+      "support_available",
+      "support_none"
+    ],
+    [
+      "power_measured",
+      "clinical_measured"
+    ],
+    [
+      "power_measured",
+      "power_none"
+    ],
+    [
+      "power_none",
+      "PM"
+    ]
+  ],
+  "primary_metrics": [
+    "MAE",
+    "SIA_MAE",
+    "Vector_RMSE",
+    "Axis_ge_0p1D_MAE_deg"
+  ],
+  "bootstrap": {
+    "seed": 20261213,
+    "repetitions": 2000,
+    "unit": "patient"
+  },
+  "selection": "Seven new configurations fixed from registration Validation. Reuse three saved forecasts. Evaluate all ten without tuning. Freeze and restore for Test.",
+  "reuse": {
+    "PM": "PM",
+    "support_measured": "support_native",
+    "power_measured": "power_native"
+  }
+}
