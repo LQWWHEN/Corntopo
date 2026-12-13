@@ -2376,7 +2376,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 3,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2408,7 +2408,8 @@
       "start_after_group_validation_freeze": "085",
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
       "source_audit": "PASS",
-      "rank_initial_with_tuning": true
+      "rank_initial_with_tuning": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "087",
@@ -2450,6 +2451,46 @@
       "primary_versus": "066",
       "source_commit": "8885165887f22e5973df4cb9c39156cb948069a6",
       "source_audit": "PASS"
+    },
+    {
+      "id": "088",
+      "parent": "085_4",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "proposal_id": "skew_orthogonal_power_exchange",
+      "proposal": "ITERATION_088.md",
+      "config": "configs/iteration088.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 1.0
+        },
+        {
+          "lambda_sia": 4.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "087",
+      "start_after_historical_reproduction": "054_5_native_independent_test_v1",
+      "implementation_commit": "7b664a2d0e141b9c7a08340c7799a889edfa22ee",
+      "primary_versus": "085_4",
+      "parent_recipe_commit": "56e2fec567bbb805cb707ece6d181338a49d67c2"
     }
   ],
   "artifact_policy": {
@@ -2644,11 +2685,12 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "088",
+    "next_new_proposal": "089",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "084",
       "085",
+      "086",
       "084_1",
       "084_2",
       "084_3",
@@ -2659,12 +2701,15 @@
       "085_3",
       "085_4",
       "085_5",
-      "086"
+      "086_1"
     ],
-    "latest_completed_trial": "085_5",
-    "active_trial": "086",
+    "latest_completed_trial": "086",
+    "active_trial": "086_1",
     "queued_trials": [
-      "087"
+      "086_2",
+      "086_3",
+      "087",
+      "088"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
@@ -8526,10 +8571,12 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_086_1.md",
       "config": "configs/tuning/086_1.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "recipe_commit": "5ab9a595d28c946cdad1c577005143693a38d05c"
     },
     {
       "id": "086_2",
@@ -8545,10 +8592,12 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_086_2.md",
       "config": "configs/tuning/086_2.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "recipe_commit": "5ab9a595d28c946cdad1c577005143693a38d05c"
     },
     {
       "id": "086_3",
@@ -8564,10 +8613,12 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_086_3.md",
       "config": "configs/tuning/086_3.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "recipe_commit": "5ab9a595d28c946cdad1c577005143693a38d05c"
     }
   ],
   "campaign_status": "validation_running",
