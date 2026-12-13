@@ -2537,6 +2537,47 @@
       "clinical_scoring_commit": "0c907737be472642a8f9ca2f516fb56fda97323d",
       "source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
       "source_audit": "PASS"
+    },
+    {
+      "id": "090",
+      "parent": "086",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "proposal_id": "split_native_kernel_source",
+      "proposal": "ITERATION_090.md",
+      "config": "configs/iteration090.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "089",
+      "start_after_historical_reproduction": "057_5_native_independent_test_v1",
+      "implementation_commit": "1155e765c61790a309e8ada5f821d6799916579e",
+      "primary_versus": "086",
+      "clinical_control": "identity_features",
+      "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93"
     }
   ],
   "artifact_policy": {
@@ -2731,7 +2772,7 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "090",
+    "next_new_proposal": "091",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "084",
@@ -2750,15 +2791,16 @@
       "086_1",
       "086_2",
       "086_3",
-      "086_4"
+      "086_4",
+      "086_5"
     ],
-    "latest_completed_trial": "086_3",
-    "active_trial": "086_4",
+    "latest_completed_trial": "086_4",
+    "active_trial": "086_5",
     "queued_trials": [
-      "086_5",
       "087",
       "088",
-      "089"
+      "089",
+      "090"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
@@ -8697,12 +8739,14 @@
       "change": {
         "lambda_sia": 2.0
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_086_4.md",
       "config": "configs/tuning/086_4.json",
       "test_evaluated": false,
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
-      "recipe_commit": "96790da4fb812b69e40fa0a4c9c8079256f458c7"
+      "recipe_commit": "96790da4fb812b69e40fa0a4c9c8079256f458c7",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "086_5",
@@ -8718,7 +8762,7 @@
       "change": {
         "lambda_axis": 0.5
       },
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "proposal": "TUNING_086_5.md",
       "config": "configs/tuning/086_5.json",
       "test_evaluated": false,
@@ -8966,6 +9010,9 @@
     ],
     "radial_harmonic_meridian_flow": [
       "087"
+    ],
+    "split_native_kernel_source": [
+      "090"
     ]
   },
   "native_replay_series": {
