@@ -2586,6 +2586,46 @@
       "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93",
       "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
       "source_audit": "PASS"
+    },
+    {
+      "id": "091",
+      "parent": "086",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "proposal_id": "preoperative_projection_flow",
+      "proposal": "ITERATION_091.md",
+      "config": "configs/iteration091.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "090",
+      "start_after_historical_reproduction": "060_5_native_independent_test_v1",
+      "implementation_commit": "b7a1b2a995a67869df84a32c4f6d236ddf590624",
+      "primary_versus": "086",
+      "secondary_image_endpoint": "paired_remaining_skill_vs_086"
     }
   ],
   "artifact_policy": {
@@ -2780,7 +2820,7 @@
     "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "091",
+    "next_new_proposal": "092",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "087"
@@ -2790,7 +2830,8 @@
     "queued_trials": [
       "088",
       "089",
-      "090"
+      "090",
+      "091"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
@@ -9069,6 +9110,9 @@
     ],
     "split_native_kernel_source": [
       "090"
+    ],
+    "preoperative_projection_flow": [
+      "091"
     ]
   },
   "native_replay_series": {
