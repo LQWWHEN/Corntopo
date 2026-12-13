@@ -2493,6 +2493,48 @@
       "parent_recipe_commit": "56e2fec567bbb805cb707ece6d181338a49d67c2",
       "source_commit": "171bea3857bbd30c3c75119d2bbdb60bc00895db",
       "source_audit": "PASS"
+    },
+    {
+      "id": "089",
+      "parent": "084_4",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "proposal_id": "query_conditioned_patient_ridge",
+      "proposal": "ITERATION_089.md",
+      "config": "configs/iteration089.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 1.0
+        },
+        {
+          "lambda_sia": 4.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "088",
+      "start_after_historical_reproduction": "055_5_native_independent_test_v1",
+      "implementation_commit": "fe49904443f0833bba870a99523738f5d617fae2",
+      "primary_versus": "084_4",
+      "parent_recipe_commit": "169abdf5a3ca7edfd9de68cfbf94ca59cbb0c75f",
+      "clinical_control": "fixed_penalty",
+      "clinical_scoring_commit": "0c907737be472642a8f9ca2f516fb56fda97323d"
     }
   ],
   "artifact_policy": {
@@ -2687,7 +2729,7 @@
     "stop_after": null,
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "089",
+    "next_new_proposal": "090",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "084",
@@ -2703,15 +2745,16 @@
       "085_3",
       "085_4",
       "085_5",
-      "086_1"
+      "086_1",
+      "086_2"
     ],
-    "latest_completed_trial": "086",
-    "active_trial": "086_1",
+    "latest_completed_trial": "086_1",
+    "active_trial": "086_2",
     "queued_trials": [
-      "086_2",
       "086_3",
       "087",
-      "088"
+      "088",
+      "089"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
@@ -8573,12 +8616,14 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_086_1.md",
       "config": "configs/tuning/086_1.json",
       "test_evaluated": false,
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
-      "recipe_commit": "5ab9a595d28c946cdad1c577005143693a38d05c"
+      "recipe_commit": "5ab9a595d28c946cdad1c577005143693a38d05c",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "086_2",
@@ -8594,7 +8639,7 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "proposal": "TUNING_086_2.md",
       "config": "configs/tuning/086_2.json",
       "test_evaluated": false,
