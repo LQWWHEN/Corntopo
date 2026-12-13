@@ -98,7 +98,44 @@ def normalized_tensor(image, valid, normalization):
     return torch.from_numpy(value.astype(np.float32))[None, None]
 
 
-def score_fold(run, fold, args, expects_saved, partition='validation', reference_run=None):
+def score_exchange_control(folder, fold, args, partition, reference, normalization, valid_pixels):
+    """Recompute the zero-exchange image scores before temporary weights are released."""
+    manifest = folder / 'predictions.csv'
+    records = pd.read_csv(manifest, dtype={'no_exchange_sha256': str}).sort_values('label_index')
+    labels = sorted(fold[PARTITIONS[partition][0]])
+    if records['label_index'].tolist() != labels or sorted(records['sample_index']) != list(range(len(labels))):
+        raise ValueError('Control files are not aligned with the selected predictions')
+    fingerprint = hashlib.sha256()
+    accumulator = MetricAccumulator()
+    scores = []
+    for row in records.itertuples(index=False):
+        path = folder / f'{row.sample_index:06d}_no_exchange_raw.npy'
+        checksum = digest(path)
+        if checksum != row.no_exchange_sha256:
+            raise ValueError('Zero-exchange control digest differs from its prediction record')
+        fingerprint.update(path.name.encode('ascii'))
+        fingerprint.update(bytes.fromhex(checksum))
+        image = np.load(path, allow_pickle=False)
+        pre, seen = read_raw_map(args.data_root, 'FRONT', row.label_index, 'pre', args.image_size, args.invalid_zero)
+        post, target = read_raw_map(args.data_root, 'FRONT', row.label_index, 'post', args.image_size, args.invalid_zero)
+        if image.shape != pre.shape or not np.array_equal(np.isfinite(image), seen) or not np.isnan(image[~seen]).all():
+            raise ValueError('Zero-exchange control must retain the observed preoperative field')
+        common = seen & target
+        accumulator.update(normalized_tensor(image, seen, normalization),
+                           normalized_tensor(post, target, normalization), torch.from_numpy(common)[None, None])
+        scores.append(paired_statistics(image, post, pre, reference, common))
+    if accumulator.pixels != valid_pixels:
+        raise ValueError('Paired predictions and controls cover different apertures')
+    metrics = summarize_statistics(scores)
+    values = accumulator.compute()
+    metrics.update({key: values[key] for key in IMAGE_KEYS})
+    metrics.update(reference_sse_D2=sum(row['residual_target_ss'] for row in scores),
+                   prediction_sse_D2=sum(row['error_ss'] for row in scores))
+    return dict(metrics=metrics, valid_pixels=valid_pixels, images=len(labels),
+                predictions_sha256=digest(manifest), controls_sha256=fingerprint.hexdigest())
+
+
+def score_fold(run, fold, args, expects_saved, partition='validation', reference_run=None, *, exchange=False):
     base = run / f'fold_{fold["fold"]:02d}'
     _, directory = PARTITIONS[partition]
     results = base / directory
@@ -131,8 +168,12 @@ def score_fold(run, fold, args, expects_saved, partition='validation', reference
     metrics.update({key: standard[key] for key in IMAGE_KEYS})
     metrics.update(reference_sse_D2=sum(row['residual_target_ss'] for row in scores),
                    prediction_sse_D2=sum(row['error_ss'] for row in scores))
-    return dict(fold=fold['fold'], train_n=len(fold['train']), **{f'{partition}_n': len(scores)},
-                valid_pixels=accumulator.pixels, saved_reference_verified=matched, metrics=metrics)
+    report = dict(fold=fold['fold'], train_n=len(fold['train']), **{f'{partition}_n': len(scores)},
+                  valid_pixels=accumulator.pixels, saved_reference_verified=matched, metrics=metrics)
+    if exchange:
+        report['no_exchange'] = score_exchange_control(results / 'best', fold, args, partition, reference,
+                                                       normalization, accumulator.pixels)
+    return report
 
 
 def evaluate(split_file, data_root, run, partition='validation', reference_run=None):
@@ -145,7 +186,8 @@ def evaluate(split_file, data_root, run, partition='validation', reference_run=N
                 or receipt.get('frozen_split_sha256') != hashes['split_sha256']
                 or receipt.get('train_config_sha256') != digest(reference_run / 'config.json')):
             raise ValueError('Test receipt does not bind the supplied original training run')
-    reports = [score_fold(run, fold, args, config.get('mean_change_reference', False), partition, reference_run)
+    reports = [score_fold(run, fold, args, config.get('mean_change_reference', False), partition, reference_run,
+                          exchange=config.get('curvature_flow') == 'exchange')
                for fold in folds]
     aggregate = {}
     for key in reports[0]['metrics']:
