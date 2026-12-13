@@ -2283,7 +2283,7 @@
         "SIA_axis"
       ],
       "status": "validation_audited_test_pending",
-      "tuning_trials_used": 3,
+      "tuning_trials_used": 5,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
@@ -2645,13 +2645,13 @@
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "084",
-      "084_1"
-    ],
-    "latest_completed_trial": "084",
-    "active_trial": "084_1",
-    "queued_trials": [
+      "084_1",
       "084_2",
-      "084_3",
+      "084_3"
+    ],
+    "latest_completed_trial": "084_2",
+    "active_trial": "084_3",
+    "queued_trials": [
       "085",
       "086",
       "087"
@@ -4002,8 +4002,16 @@
           "lambda_sia": 0.5
         }
       ],
-      "hyperparameter_trials_used": 3,
-      "status": "registered"
+      "hyperparameter_trials_used": 5,
+      "status": "registered",
+      "planned_final_two": [
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ]
     }
   },
   "pre026_tuning_review": {
@@ -8218,12 +8226,14 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_084_1.md",
       "config": "configs/tuning/084_1.json",
       "test_evaluated": false,
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
-      "recipe_commit": "d1e7442920c647ac0c99e611c0655e47a80dce31"
+      "recipe_commit": "d1e7442920c647ac0c99e611c0655e47a80dce31",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "084_2",
@@ -8239,12 +8249,14 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "queued_for_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_084_2.md",
       "config": "configs/tuning/084_2.json",
       "test_evaluated": false,
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
-      "recipe_commit": "d1e7442920c647ac0c99e611c0655e47a80dce31"
+      "recipe_commit": "d1e7442920c647ac0c99e611c0655e47a80dce31",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "084_3",
@@ -8260,12 +8272,50 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "proposal": "TUNING_084_3.md",
       "config": "configs/tuning/084_3.json",
       "test_evaluated": false,
       "source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
       "recipe_commit": "d1e7442920c647ac0c99e611c0655e47a80dce31"
+    },
+    {
+      "id": "084_4",
+      "parent": "084",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "group": "tuning_from_084",
+      "trial": 4,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_sia": 2.0
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_084_4.md",
+      "config": "configs/tuning/084_4.json",
+      "test_evaluated": false
+    },
+    {
+      "id": "084_5",
+      "parent": "084",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "group": "tuning_from_084",
+      "trial": 5,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_axis": 0.5
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_084_5.md",
+      "config": "configs/tuning/084_5.json",
+      "test_evaluated": false
     }
   ],
   "campaign_status": "validation_running",
