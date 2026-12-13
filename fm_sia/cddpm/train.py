@@ -113,6 +113,8 @@ def get_args(argv=None):
                    help='Preoperative posterior curvature and pachymetry conditioning')
     p.add_argument('--curvature_flow', choices=['none', 'local', 'pooled', 'source', 'exchange'], default='none',
                    help='Match two-scale power flow prefixes with local, pooled, zero or coupled rates')
+    p.add_argument('--patient_ridge_readout', action='store_true',
+                   help='Learn per-eye penalties for patient-excluded amplitude and axial regressions')
     p.add_argument('--case_context_flow', action='store_true',
                    help='Integrate image and SIA residuals around a same-fold patient context')
     p.add_argument('--symmetric_residual_flow', action='store_true',
@@ -242,6 +244,11 @@ def check_args(a):
     graph_flow_endpoint = getattr(a, 'graph_flow_endpoint', 'none') != 'none'
     mixture_endpoint = getattr(a, 'clinical_mixture_endpoint', False)
     curvature_flow = getattr(a, 'curvature_flow', 'none') != 'none'
+    if getattr(a, 'patient_ridge_readout', False):
+        if (a.curvature_flow != 'local' or a.eye_frame != 'native' or a.augmentation != 'none'
+                or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
+                or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source):
+            raise ValueError('Patient ridge uses the local native FRONT flow with fixed polar objectives')
     meridian_flow = a.image_backbone == 'meridian_flow'
     if meridian_flow:
         from case_context import CASE_FIELDS
@@ -688,6 +695,9 @@ def build_model(args, stats=None):
     if getattr(args, 'image_backbone', None) == 'meridian_flow':
         from model.meridian_flow import MeridianFlow
         return MeridianFlow(args, stats)
+    if getattr(args, 'patient_ridge_readout', False):
+        from model.patient_ridge import PatientRidgeFlow
+        return PatientRidgeFlow(args, stats)
     if getattr(args, 'curvature_flow', 'none') == 'exchange':
         from model.exchange_flow import ExchangeFlow
         return ExchangeFlow(args, stats)
@@ -986,7 +996,7 @@ def saved_config_value(config, key):
         return False
     if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow', 'supervised_function_basis',
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
-               'clinical_mixture_endpoint') and key not in config:
+               'clinical_mixture_endpoint', 'patient_ridge_readout') and key not in config:
         return False
     if key in ('tomography', 'curvature_flow') and key not in config:
         return 'none'
@@ -1158,6 +1168,8 @@ def sample_batch(model, batch, args, device, *, context_weights=None, reference_
                     sia_sample_std=s.std(0, unbiased=False), sia_from_mean_vector=q.mean(0).norm(dim=-1))
         if 'pred_no_exchange' in outputs[0]:
             result['pred_no_exchange'] = outputs[0]['pred_no_exchange']
+        if 'fixed_ridge_vector' in outputs[0]:
+            result['fixed_ridge_vector'] = outputs[0]['fixed_ridge_vector']
         if 'optical_sia_vector' in outputs[0]:
             result['optical_sia_vector'] = torch.stack([o['optical_sia_vector'] for o in outputs]).mean(0)
             result['optical_resolved'] = outputs[0]['optical_resolved']
@@ -1244,6 +1256,9 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                             SIA_from_mean_vector_D=out['sia_from_mean_vector'][j].item(),
                             true_axis_deg=float(axes['true'][0]), pred_axis_deg=float(axes['pred'][0]),
                             axis_error_deg=float(axes['error'][0]), axis_gt_ge_0p1D=bool(st >= .1))
+                        if 'fixed_ridge_vector' in out:
+                            x, y = out['fixed_ridge_vector'][j].tolist()
+                            row.update(fixed_ridge_delta_X_D=x, fixed_ridge_delta_Y_D=y)
                         if 'optical_sia_vector' in out:
                             ox, oy = out['optical_sia_vector'][j].tolist()
                             row.update(optical_delta_X_D=ox, optical_delta_Y_D=oy,
@@ -1350,6 +1365,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                                  else 'norm and axis of the deterministic center vector' if fixed_center
                                  else 'norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
                                  else 'deterministic preoperative-velocity-coupled magnitude/phase vector head' if getattr(args, 'sia_velocity_coupling', False)
+                                 else 'query-conditioned patient ridge with fixed-penalty control' if getattr(args, 'patient_ridge_readout', False)
                                  else 'deterministic preoperative-only magnitude/phase physical vector head' if getattr(args, 'sia_prediction', 'flow') == 'polar_direct'
                                  else 'deterministic preoperative-only spatial-moment vector head' if getattr(args, 'sia_prediction', 'flow') == 'axial_direct'
                                  else 'deterministic preoperative-only magnitude head' if getattr(args, 'sia_prediction', 'flow') == 'direct'
@@ -1369,6 +1385,8 @@ def run_config(args):
         del config['graph_flow_endpoint']
     if not config.get('clinical_mixture_endpoint'):
         config.pop('clinical_mixture_endpoint', None)
+    if not config.get('patient_ridge_readout'):
+        config.pop('patient_ridge_readout', None)
     return config
 
 
@@ -1448,6 +1466,9 @@ def fit_sia_stats(args, df, labels):
 
 def normalization_record(stats):
     """Record fold statistics without embedding large fitted arrays in JSON receipts."""
+    if 'patient_ridge' in stats:
+        raw = json.dumps(stats['patient_ridge'], separators=(',', ':'), allow_nan=False).encode()
+        return {**stats, 'patient_ridge': {'sha256': hashlib.sha256(raw).hexdigest()}}
     if 'case_context' in stats:
         from case_context import case_context_record
         return {**stats, 'case_context': case_context_record(stats['case_context'])}
@@ -1572,6 +1593,13 @@ def run_fold(args, df, fold, device):
         if not ckpt:
             stats['case_context'] = compiled
         training_kwargs['references'] = training_support.references
+    if getattr(args, 'patient_ridge_readout', False):
+        from model.patient_ridge import fit_patient_ridge
+        fitted, references = fit_patient_ridge(args, df, fold['train'], stats['image'], stats['clinical'])
+        if ckpt and fitted != stats['patient_ridge']:
+            raise ValueError('Patient ridge statistics changed on resume')
+        stats['patient_ridge'] = fitted
+        training_kwargs['references'] = references
     json_save(folder/'normalization.json', normalization_record(stats))
     partitions = ('train','val') if args.validation_only else ('train','val','test')
     datasets = {part: make_dataset(args, df, fold[part], stats, training=part == 'train',

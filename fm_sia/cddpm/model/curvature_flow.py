@@ -112,31 +112,34 @@ class CurvatureFlow(IndividualChangePolarSIA):
         self.mode = args.curvature_flow
         self.grid = PowerStencils()
 
-    def fields(self, pre, clinical, pre_mask):
+    def clinical_prediction(self, features, clinical, pre, known, training_reference):
+        return self.predict_polar(features, clinical)
+
+    def fields(self, pre, clinical, pre_mask, training_reference=None):
         known = pre_mask.to(pre)
         pre = torch.where(known.bool(), pre, 0.)
         reference = pre + self.reference(pre, known)
         features = self.condition_encoder(pre)
-        polar = self.predict_polar(features, clinical)
+        polar = self.clinical_prediction(features, clinical, pre, known, training_reference)
         spatial = self.unet.prepare_condition(features, clinical)
         coeff = self.unet.velocity(torch.cat((reference, spatial), dim=1))
         source = self.grid.smooth(coeff[:, :1], known)
         weights = self.grid.weights(coeff[:, 1:], known, self.mode)
         return reference, source, weights, polar
 
-    def dynamics(self, pre, clinical, pre_mask):
-        reference, source, weights, polar = self.fields(pre, clinical, pre_mask)
+    def dynamics(self, pre, clinical, pre_mask, training_reference=None):
+        reference, source, weights, polar = self.fields(pre, clinical, pre_mask, training_reference)
         initial = source if weights is None else source - self.grid.apply_rate(reference * self.scale, weights)
         return reference, initial, weights, polar
 
     def forward(self, pre, post, sia_vector=None, clinical=None, mask=None, t=None,
-                noise=None, sia_magnitude=None, pre_mask=None):
+                noise=None, sia_magnitude=None, pre_mask=None, training_reference=None):
         batch = pre.shape[0]
         if t is None:
             n = torch.randint(1, self.sample_steps + 1, (batch,), device=pre.device)
         else:
             n = (t.to(pre) * self.sample_steps).ceil().clamp(1, self.sample_steps)
-        reference, initial, weights, (q, magnitude, phase) = self.dynamics(pre, clinical, pre_mask)
+        reference, initial, weights, (q, magnitude, phase) = self.dynamics(pre, clinical, pre_mask, training_reference)
         velocity_D = self.grid.average_velocity(initial, weights, n, self.sample_steps)
         target_D = (post - reference) * self.scale
         value, detail = self.grid.error_terms(velocity_D - target_D, mask)
