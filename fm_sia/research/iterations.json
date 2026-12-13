@@ -2794,7 +2794,7 @@
     "waiting_for_group": null,
     "last_authorized_new_iteration": null,
     "final_report_model": "012",
-    "active_historical_replay": "065"
+    "active_historical_replay": "057"
   },
   "budget_policy_before_20261116": {
     "scope": "concrete_improvement_proposal",
@@ -9101,12 +9101,11 @@
     "original_test": "missing",
     "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
     "test_after_alignment_only": true,
-    "active": "065",
-    "queued": [
-      "057"
-    ],
+    "active": "057",
+    "queued": [],
     "completed": [
-      "055"
+      "055",
+      "065"
     ]
   },
   "stage_066_080": {

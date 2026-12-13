@@ -81,7 +81,10 @@ class PairedChange:
 
     def _inner(self, a, b):
         # Diagonals of (a_i-a_j) dot (b_i-b_j), avoiding pair-by-feature arrays.
-        m = a @ b.T
+        # A shared translation cancels from every inter-eye difference.
+        # Removing it first makes a repeated template exactly zero even when
+        # BLAS changes accumulation order at the end of a matrix block.
+        m = (a - a[:1]) @ (b - b[:1]).T
         i, j = self.i, self.j
         return m[i, i] + m[j, j] - m[i, j] - m[j, i]
 

@@ -21,6 +21,21 @@ class TestContrast(unittest.TestCase):
             self.assertAlmostEqual(got['rms_ratio'], abs(a))
             self.assertAlmostEqual(got['accuracy'], (1 + np.sign(a))/2)
 
+    def test_constant_template_and_shared_offset(self):
+        rng = np.random.default_rng(64)
+        p, y, x = rng.normal(size=(3, 59, 4096))
+        pairs = eligible_pairs(range(59), ["R"] * 30 + ["L"] * 29)
+        template = 40 + rng.normal(size=(1, 4096))
+        evaluator = PairedChange(p, p + template, y, pairs)
+        fixed = evaluator.score(np.broadcast_to(template, x.shape))
+        self.assertEqual(fixed['skill'], 0.)
+        self.assertEqual(fixed['accuracy'], 0.5)
+        self.assertEqual(fixed['rms_ratio'], 0.)
+        shifted = PairedChange(p + template, p + 2*template, y + template, pairs)
+        a, b = evaluator.score(x), shifted.score(x + template)
+        for key in a:
+            self.assertAlmostEqual(a[key], b[key], places=9)
+
     def test_equivalence_to_pairwise_projection(self):
         rng = np.random.default_rng(1801)
         p, b, y, x = rng.normal(size=(4, 8, 11))
