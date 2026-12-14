@@ -2520,7 +2520,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 3,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2551,7 +2551,8 @@
       "clinical_scoring_commit": "0c907737be472642a8f9ca2f516fb56fda97323d",
       "source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
       "source_audit": "PASS",
-      "rank_initial_with_tuning": true
+      "rank_initial_with_tuning": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "090",
@@ -2678,6 +2679,47 @@
       "secondary_sia_endpoint": "paired_median_vs_mean_decisions",
       "source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
       "source_audit": "PASS"
+    },
+    {
+      "id": "093",
+      "parent": "084_4",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "parent_recipe_commit": "169abdf5a3ca7edfd9de68cfbf94ca59cbb0c75f",
+      "proposal_id": "between_patient_polar_differences",
+      "proposal": "ITERATION_093.md",
+      "config": "configs/iteration093.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 1.0
+        },
+        {
+          "lambda_sia": 4.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "092",
+      "implementation_commit": "d54adc5758d98d7ed06dd464a16e10ca7df33f88",
+      "primary_versus": "084_4",
+      "clinical_scoring_commit": "ebe722f51a6a3e2f7a745b4c3c8a5d0588151f72",
+      "secondary_sia_endpoint": "paired_signed_magnitude_and_phase_differences"
     }
   ],
   "artifact_policy": {
@@ -2872,17 +2914,21 @@
     "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "093",
+    "next_new_proposal": "094",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
-      "089"
+      "089",
+      "089_1",
+      "089_2"
     ],
-    "latest_completed_trial": "088_5",
-    "active_trial": "089",
+    "latest_completed_trial": "089_1",
+    "active_trial": "089_2",
     "queued_trials": [
+      "089_3",
       "090",
       "091",
-      "092"
+      "092",
+      "093"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
@@ -9296,10 +9342,14 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "preregistered",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_089_1.md",
       "config": "configs/tuning/089_1.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
+      "recipe_commit": "31fce97272348b3dddffa38abff96a6c70e9c6a6",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "089_2",
@@ -9315,10 +9365,12 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_089_2.md",
       "config": "configs/tuning/089_2.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
+      "recipe_commit": "31fce97272348b3dddffa38abff96a6c70e9c6a6"
     },
     {
       "id": "089_3",
@@ -9334,10 +9386,12 @@
       "change": {
         "lambda_sia": 1.0
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_089_3.md",
       "config": "configs/tuning/089_3.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
+      "recipe_commit": "31fce97272348b3dddffa38abff96a6c70e9c6a6"
     }
   ],
   "campaign_status": "validation_running",
@@ -9590,6 +9644,9 @@
     ],
     "linear_circular_risk": [
       "092"
+    ],
+    "between_patient_polar_differences": [
+      "093"
     ]
   },
   "native_replay_series": {
