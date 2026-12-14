@@ -2850,7 +2850,53 @@
       "implementation_commit": "43eafed0864992a26816188968bb1e5db2789bcc",
       "primary_versus": "090",
       "clinical_control": "uniform_support_on_same_features",
-      "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93"
+      "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93",
+      "source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "source_audit": "PASS"
+    },
+    {
+      "id": "097",
+      "parent": "090",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "proposal_id": "cross_patient_shape_concordance",
+      "proposal": "ITERATION_097.md",
+      "config": "configs/iteration097.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "096",
+      "implementation_commit": "02fc0addfbc349463d912a564bf5fe4135413c2f",
+      "primary_versus": "090",
+      "shape_controls": [
+        "fixed_mean_change",
+        "oracle_half",
+        "oracle",
+        "oracle_one_and_half"
+      ]
     }
   ],
   "artifact_policy": {
@@ -3045,23 +3091,24 @@
     "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "097",
+    "next_new_proposal": "098",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "090",
-      "090_1"
+      "090_1",
+      "090_2"
     ],
-    "latest_completed_trial": "090",
-    "active_trial": "090_1",
+    "latest_completed_trial": "090_1",
+    "active_trial": "090_2",
     "queued_trials": [
-      "090_2",
       "090_3",
       "091",
       "092",
       "093",
       "094",
       "095",
-      "096"
+      "096",
+      "097"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
@@ -9645,12 +9692,14 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_090_1.md",
       "config": "configs/tuning/090_1.json",
       "test_evaluated": false,
       "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
-      "recipe_commit": "417cd77e3d49617f124d02fbf2635ac5abbe81ce"
+      "recipe_commit": "417cd77e3d49617f124d02fbf2635ac5abbe81ce",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "090_2",
@@ -9666,7 +9715,7 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "proposal": "TUNING_090_2.md",
       "config": "configs/tuning/090_2.json",
       "test_evaluated": false,
@@ -9957,6 +10006,9 @@
     ],
     "polar_residual_reweight": [
       "096"
+    ],
+    "cross_patient_shape_concordance": [
+      "097"
     ]
   },
   "native_replay_series": {
