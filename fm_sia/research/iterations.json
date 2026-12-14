@@ -2719,7 +2719,48 @@
       "implementation_commit": "d54adc5758d98d7ed06dd464a16e10ca7df33f88",
       "primary_versus": "084_4",
       "clinical_scoring_commit": "ebe722f51a6a3e2f7a745b4c3c8a5d0588151f72",
-      "secondary_sia_endpoint": "paired_signed_magnitude_and_phase_differences"
+      "secondary_sia_endpoint": "paired_signed_magnitude_and_phase_differences",
+      "source_commit": "4f390bbbbfc1d66da655b8315cd7802617851089",
+      "source_audit": "PASS"
+    },
+    {
+      "id": "094",
+      "parent": "086",
+      "parent_source_commit": "35508346d0bc3fa26beb8081cb8e2e467e2fa5b2",
+      "proposal_id": "training_optical_neighbour_supervision",
+      "proposal": "ITERATION_094.md",
+      "config": "configs/iteration094.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "093",
+      "implementation_commit": "1b496ec61f275a8ebbfc48bf669022f80e2de8bb",
+      "primary_versus": "086",
+      "secondary_sia_endpoint": "training_patient_optical_neighbour_diagnostic"
     }
   ],
   "artifact_policy": {
@@ -2914,21 +2955,22 @@
     "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "094",
+    "next_new_proposal": "095",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "089",
       "089_1",
-      "089_2"
+      "089_2",
+      "089_3"
     ],
-    "latest_completed_trial": "089_1",
-    "active_trial": "089_2",
+    "latest_completed_trial": "089_2",
+    "active_trial": "089_3",
     "queued_trials": [
-      "089_3",
       "090",
       "091",
       "092",
-      "093"
+      "093",
+      "094"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
@@ -9365,12 +9407,14 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_089_2.md",
       "config": "configs/tuning/089_2.json",
       "test_evaluated": false,
       "source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
-      "recipe_commit": "31fce97272348b3dddffa38abff96a6c70e9c6a6"
+      "recipe_commit": "31fce97272348b3dddffa38abff96a6c70e9c6a6",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "089_3",
@@ -9386,7 +9430,7 @@
       "change": {
         "lambda_sia": 1.0
       },
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "proposal": "TUNING_089_3.md",
       "config": "configs/tuning/089_3.json",
       "test_evaluated": false,
@@ -9647,6 +9691,9 @@
     ],
     "between_patient_polar_differences": [
       "093"
+    ],
+    "training_optical_neighbour_supervision": [
+      "094"
     ]
   },
   "native_replay_series": {
