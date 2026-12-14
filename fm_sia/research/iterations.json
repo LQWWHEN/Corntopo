@@ -2521,7 +2521,7 @@
         "SIA_axis"
       ],
       "status": "validation_audited_test_pending",
-      "tuning_trials_used": 3,
+      "tuning_trials_used": 5,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
@@ -2760,7 +2760,9 @@
       "start_after_group_test": "093",
       "implementation_commit": "1b496ec61f275a8ebbfc48bf669022f80e2de8bb",
       "primary_versus": "086",
-      "secondary_sia_endpoint": "training_patient_optical_neighbour_diagnostic"
+      "secondary_sia_endpoint": "training_patient_optical_neighbour_diagnostic",
+      "source_commit": "f7f9bf0fc5438a95b88a447c667ec5b17f8847f0",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
@@ -4543,8 +4545,16 @@
           "lambda_sia": 1.0
         }
       ],
-      "hyperparameter_trials_used": 3,
-      "status": "registered"
+      "hyperparameter_trials_used": 5,
+      "status": "registered",
+      "planned_final_two": [
+        {
+          "lambda_sia": 4.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ]
     }
   },
   "pre026_tuning_review": {
@@ -9436,6 +9446,44 @@
       "test_evaluated": false,
       "source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
       "recipe_commit": "31fce97272348b3dddffa38abff96a6c70e9c6a6"
+    },
+    {
+      "id": "089_4",
+      "parent": "089",
+      "parent_source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
+      "group": "tuning_from_089",
+      "trial": 4,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_sia": 4.0
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_089_4.md",
+      "config": "configs/tuning/089_4.json",
+      "test_evaluated": false
+    },
+    {
+      "id": "089_5",
+      "parent": "089",
+      "parent_source_commit": "8d68bdea1a4d00ac24ba6422c2cda0d3b4e1aa88",
+      "group": "tuning_from_089",
+      "trial": 5,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_axis": 0.5
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_089_5.md",
+      "config": "configs/tuning/089_5.json",
+      "test_evaluated": false
     }
   ],
   "campaign_status": "validation_running",
