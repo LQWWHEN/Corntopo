@@ -88,7 +88,7 @@ def test_kernel_step_and_frozen_case(tmp_path):
     exercise_kernel_step(tmp_path, joint_reweight=False)
 
 
-def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False):
+def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, aperture=False):
     torch.set_num_threads(1)
     train.seed_everything(90, strict=True)
     root = tmp_path/'data'
@@ -121,6 +121,8 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False):
         flags.append('--joint_support_reweight')
     if paired_shape:
         flags.append('--paired_shape_loss')
+    if aperture:
+        flags.append('--aperture_moments')
     args = train.get_args(flags)
     training = list(range(8))
     stats = dict(clinical=feature_stats(df, training, CASE_FIELDS),
@@ -144,6 +146,9 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False):
     query = torch.utils.data.default_collate([val[1]])
     model, cpu = train.build_model(args, stats), torch.device('cpu')
     model.training_support = bank
+    if aperture:
+        features = model.inputs(batch['input'], batch['mask_pre'], batch['condition'])
+        torch.testing.assert_close(features, bank[0][:3], rtol=1e-5, atol=1e-5)
     with pytest.raises(ValueError, match='compiled'):
         train.sample_batch(model.eval(), query, args, cpu)
     with pytest.raises(ValueError, match='excluded'):

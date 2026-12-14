@@ -7,6 +7,7 @@ import torch
 from torch import nn
 
 from dataloader import numeric_features, read_raw_map
+from model.aperture_moments import ApertureMoments
 from model.curvature_flow import CurvatureFlow
 from patient_cv import _labels_and_groups
 
@@ -28,8 +29,8 @@ def quadrature():
     return torch.from_numpy((bands[:, None] * basis).reshape(15, -1))
 
 
-def moments(pre, mask, clinical, grid):
-    """Equivalent to the native arm of the fixed input-factor experiment."""
+def moments(pre, mask, clinical, grid, correction=None):
+    """Optional angular correction leaves the coverage, means and clinical inputs intact."""
     visible = mask.bool()
     observed = (visible.flatten(1).to(grid) @ grid.T).view(-1, 3, 5)
     image = torch.where(visible, pre, 0.).flatten(1).to(grid)
@@ -39,7 +40,8 @@ def moments(pre, mask, clinical, grid):
     support = torch.cat([mass, observed[:, :, 1:] - full[:, :, 1:]], dim=2)
     denom = mass.clamp_min(1e-15)
     mean = totals[:, :, :1] / denom
-    angular = (totals[:, :, 1:] - mean * observed[:, :, 1:]) / denom
+    angular = ((totals[:, :, 1:] - mean * observed[:, :, 1:]) / denom
+               if correction is None else correction(pre, visible))
     power = torch.cat((mean, angular), dim=2)
     return torch.cat((clinical.to(grid), support.flatten(1), power.flatten(1)), dim=1)
 
@@ -72,8 +74,10 @@ def fit_split_kernel(args, frame, labels, image, clinical, device):
         pre, known = read_raw_map(args.data_root, 'FRONT', k, 'pre', args.image_size, args.invalid_zero)
         values.append(np.where(known, (pre - image['minimum']) / image['scale'], 0.).astype(np.float32))
         masks.append(known)
+    grid = quadrature()
+    correction = ApertureMoments(grid) if getattr(args, 'aperture_moments', False) else None
     x = moments(torch.from_numpy(np.stack(values))[:, None], torch.from_numpy(np.stack(masks))[:, None],
-                torch.from_numpy(covariates), quadrature())
+                torch.from_numpy(covariates), grid, correction)
     center, std = x.mean(0), x.std(0, unbiased=False)
     scale = torch.where(std >= 1e-8, std, 1.)
     x = (x - center) / scale
@@ -164,6 +168,7 @@ class SplitKernelFlow(CurvatureFlow):
             values = torch.tensor(stats['split_kernel'][key], dtype=torch.float64)
             self.register_buffer('input_' + key, values, persistent=False)
         self.register_buffer('grid_weights', quadrature(), persistent=False)
+        self.aperture = ApertureMoments(self.grid_weights) if getattr(args, 'aperture_moments', False) else None
         self.radial_map = branch(RADIUS_DIM)
         self.phase_map = branch(PHASE_DIM)
         self.modulation = nn.Linear(RADIUS_DIM + PHASE_DIM, 128, bias=False)
@@ -191,7 +196,7 @@ class SplitKernelFlow(CurvatureFlow):
         self.ready.fill_(True)
 
     def inputs(self, pre, mask, clinical):
-        raw = moments(pre, mask, clinical, self.grid_weights)
+        raw = moments(pre, mask, clinical, self.grid_weights, self.aperture)
         return (raw - self.input_center) / self.input_scale
 
     def fields(self, pre, clinical, pre_mask, training_reference=None):
