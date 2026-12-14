@@ -101,7 +101,8 @@ def regress(z, y, include, intercept=None):
     return torch.cat((bias[:, None], slopes), dim=1)
 
 
-def solve_pair(features, q, references):
+def solve_pair(features, q, references, *, joint_reweight=False):
+    """Fit each retained bank, optionally sharing a single residual weight across both tasks."""
     radius, phase = features
     length = q.norm(dim=1, keepdim=True)
     if references is None:
@@ -112,8 +113,21 @@ def solve_pair(features, q, references):
     else:
         include, middle = references[:, :-1], references[:, -1:]
     stable = include * (length.T >= STABLE).to(include)
-    return (regress(radius, length, include, middle),
-            regress(phase, q / length.clamp_min(1e-12), stable))
+    unit = q / length.clamp_min(1e-12)
+    radial = regress(radius, length, include, middle)
+    axial = regress(phase, unit, stable)
+    if not joint_reweight:
+        return radial, axial
+
+    # Within each patient-deleted bank, score support eyes under that bank's initial fit.
+    fitted_r = (radial[:, :1] + radius[None] @ radial[:, 1:]).squeeze(-1).clamp_min(0.)
+    fitted_u = axial[:, :1] + phase[None] @ axial[:, 1:]
+    radial_error = ((fitted_r - length.T) / middle.clamp_min(STABLE)).square()
+    axial_error = (fitted_u - unit[None]).square().sum(-1)
+    distance_sq = (radial_error + stable * axial_error) / (1. + stable)
+    weight = torch.rsqrt(1. + distance_sq)
+    return (regress(radius, length, include * weight, middle),
+            regress(phase, unit, stable * weight))
 
 
 def polar(features, coefficients):
@@ -140,6 +154,7 @@ class SplitKernelFlow(CurvatureFlow):
     def __init__(self, args, stats):
         super().__init__(args, stats)
         del self.sia_readout
+        self.joint_reweight = getattr(args, 'joint_support_reweight', False)
         for key in ('center', 'scale'):
             values = torch.tensor(stats['split_kernel'][key], dtype=torch.float64)
             self.register_buffer('input_' + key, values, persistent=False)
@@ -163,8 +178,9 @@ class SplitKernelFlow(CurvatureFlow):
         """Refresh the frozen readouts at validation time, before selection and serialization."""
         x, q = self.training_support
         mapped, _ = self.transform(x)
-        for name, z in [('fit_', mapped), ('fixed_', (x[:, :RADIUS_DIM], x))]:
-            a, d = solve_pair(z, q, None)
+        control = mapped if self.joint_reweight else (x[:, :RADIUS_DIM], x)
+        for name, z in [('fit_', mapped), ('fixed_', control)]:
+            a, d = solve_pair(z, q, None, joint_reweight=self.joint_reweight and name == 'fit_')
             getattr(self, name + 'radius').copy_(a)
             getattr(self, name + 'direction').copy_(d)
         self.ready.fill_(True)
@@ -184,7 +200,7 @@ class SplitKernelFlow(CurvatureFlow):
             self.ready.fill_(False)
             x, q = self.training_support
             support, _ = self.transform(x)
-            coefficients = solve_pair(support, q, training_reference)
+            coefficients = solve_pair(support, q, training_reference, joint_reweight=self.joint_reweight)
         else:
             if training_reference is not None or not self.ready.item():
                 raise ValueError('Evaluation requires the compiled full training fold')
@@ -200,6 +216,7 @@ class SplitKernelFlow(CurvatureFlow):
     def sample(self, pre, clinical=None, noise=None, steps=None, method=None, pre_mask=None):
         output = super().sample(pre, clinical, noise, steps, method, pre_mask)
         x = self.inputs(pre, pre_mask, clinical)
-        fixed = polar((x[:, :RADIUS_DIM], x), (self.fixed_radius, self.fixed_direction))
+        control = self.transform(x)[0] if self.joint_reweight else (x[:, :RADIUS_DIM], x)
+        fixed = polar(control, (self.fixed_radius, self.fixed_direction))
         output['fixed_ridge_vector'] = fixed[0].to(pre)
         return output

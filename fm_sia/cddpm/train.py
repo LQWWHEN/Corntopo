@@ -119,6 +119,8 @@ def get_args(argv=None):
                    help='Match SIA differences between training patients alongside individual targets')
     p.add_argument('--optical_neighbour_loss', action='store_true',
                    help='Use cross-patient optical neighbours for training-only polar supervision')
+    p.add_argument('--joint_support_reweight', action='store_true',
+                   help='Refit both split-kernel regressions once with shared polar residual weights')
     p.add_argument('--split_kernel_readout', action='store_true',
                    help='Learn separate nonlinear polar features with shared image modulation')
     p.add_argument('--polar_risk_readout', action='store_true',
@@ -276,6 +278,8 @@ def check_args(a):
                 or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source
                 or a.patient_ridge_readout or a.split_kernel_readout or case_context_flow):
             raise ValueError('Polar risk scores require the native source-only flow with fixed loss weights')
+    if getattr(a, 'joint_support_reweight', False) and not getattr(a, 'split_kernel_readout', False):
+        raise ValueError('Joint support reweighting requires the split kernel readout')
     if getattr(a, 'split_kernel_readout', False):
         if (a.curvature_flow != 'source' or a.eye_frame != 'native' or a.augmentation != 'none'
                 or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
@@ -1047,7 +1051,8 @@ def saved_config_value(config, key):
     if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow', 'supervised_function_basis',
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
                'clinical_mixture_endpoint', 'patient_ridge_readout', 'split_kernel_readout',
-               'polar_risk_readout', 'paired_polar_loss', 'optical_neighbour_loss') and key not in config:
+               'polar_risk_readout', 'paired_polar_loss', 'optical_neighbour_loss',
+               'joint_support_reweight') and key not in config:
         return False
     if key in ('tomography', 'curvature_flow') and key not in config:
         return 'none'
@@ -1426,6 +1431,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                                  else 'norm and axis of the affine flow conditional mean vector' if getattr(args, 'affine_function_flow', False)
                                  else 'deterministic preoperative-velocity-coupled magnitude/phase vector head' if getattr(args, 'sia_velocity_coupling', False)
                                  else 'linear and circular medians with mean controls' if getattr(args, 'polar_risk_readout', False)
+                                 else 'joint polar refit with uniform support control' if getattr(args, 'joint_support_reweight', False)
                                  else 'split feature kernels with identity control' if getattr(args, 'split_kernel_readout', False)
                                  else 'query-conditioned patient ridge with fixed-penalty control' if getattr(args, 'patient_ridge_readout', False)
                                  else 'deterministic preoperative-only magnitude/phase physical vector head' if getattr(args, 'sia_prediction', 'flow') == 'polar_direct'
@@ -1447,6 +1453,8 @@ def run_config(args):
         del config['graph_flow_endpoint']
     if not config.get('clinical_mixture_endpoint'):
         config.pop('clinical_mixture_endpoint', None)
+    if not config.get('joint_support_reweight'):
+        config.pop('joint_support_reweight', None)
     if not config.get('split_kernel_readout'):
         config.pop('split_kernel_readout', None)
     if not config.get('polar_risk_readout'):

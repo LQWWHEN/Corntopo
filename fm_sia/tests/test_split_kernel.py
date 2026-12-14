@@ -85,6 +85,10 @@ def test_joint_patient_deletion_and_gradient():
 
 
 def test_kernel_step_and_frozen_case(tmp_path):
+    exercise_kernel_step(tmp_path, joint_reweight=False)
+
+
+def exercise_kernel_step(tmp_path, *, joint_reweight):
     torch.set_num_threads(1)
     train.seed_everything(90, strict=True)
     root = tmp_path/'data'
@@ -111,6 +115,8 @@ def test_kernel_step_and_frozen_case(tmp_path):
              '--image_loss_units','diopter','--fusion_method','film','--lambda_sia','2','--device','cpu',
              '--fno_modes','6','6','--fno_hidden_channels','8','--fno_layers','2','--strict_determinism',
              '--invalid_zero','--save_predictions','--curvature_flow','source','--split_kernel_readout']
+    if joint_reweight:
+        flags.append('--joint_support_reweight')
     args = train.get_args(flags)
     training = list(range(8))
     stats = dict(clinical=feature_stats(df, training, CASE_FIELDS),
@@ -138,7 +144,10 @@ def test_kernel_step_and_frozen_case(tmp_path):
         train.forward_batch(model.train(), query, cpu)
     model.compile_support()
     first = train.sample_batch(model.eval(), query, args, cpu)
-    torch.testing.assert_close(first['fixed_ridge_vector'], first['sia_vector'])
+    if joint_reweight:
+        assert (first['fixed_ridge_vector'] - first['sia_vector']).abs().max() > 1e-7
+    else:
+        torch.testing.assert_close(first['fixed_ridge_vector'], first['sia_vector'])
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
     scores = train.train_one_epoch(model, [batch], optimizer, cpu, balancer=train.build_task_balancer(args,model,cpu))
     assert np.isfinite(scores['loss'])
@@ -153,7 +162,13 @@ def test_kernel_step_and_frozen_case(tmp_path):
     assert all(g.abs().sum() > 0 and torch.isfinite(g).all() for g in grads)
     model.compile_support()
     point = train.sample_batch(model.eval(), query, args, cpu)
-    torch.testing.assert_close(point['fixed_ridge_vector'], first['fixed_ridge_vector'])
+    if joint_reweight:
+        control = solve_pair(model.transform(bank[0])[0], bank[1], None)
+        torch.testing.assert_close(model.fixed_radius, control[0])
+        torch.testing.assert_close(model.fixed_direction, control[1])
+        assert (point['fixed_ridge_vector'] - first['fixed_ridge_vector']).abs().max() > 1e-7
+    else:
+        torch.testing.assert_close(point['fixed_ridge_vector'], first['fixed_ridge_vector'])
     assert (point['sia_vector'] - point['fixed_ridge_vector']).abs().max() > 1e-7
     masked = dict(query, target=torch.full_like(query['target'],torch.nan), mask_post=torch.zeros_like(query['mask_post']),
                   sia_vector=torch.full_like(query['sia_vector'], torch.nan))
