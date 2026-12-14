@@ -117,6 +117,8 @@ def get_args(argv=None):
                    help='Learn per-eye penalties for patient-excluded amplitude and axial regressions')
     p.add_argument('--paired_polar_loss', action='store_true',
                    help='Match SIA differences between training patients alongside individual targets')
+    p.add_argument('--optical_neighbour_loss', action='store_true',
+                   help='Use cross-patient optical neighbours for training-only polar supervision')
     p.add_argument('--split_kernel_readout', action='store_true',
                    help='Learn separate nonlinear polar features with shared image modulation')
     p.add_argument('--polar_risk_readout', action='store_true',
@@ -256,6 +258,13 @@ def check_args(a):
                 or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source
                 or a.patient_ridge_readout or a.split_kernel_readout or a.polar_risk_readout or case_context_flow):
             raise ValueError('Paired polar losses require the local power flow and native polar point head')
+    if getattr(a, 'optical_neighbour_loss', False):
+        if (a.curvature_flow != 'source' or a.eye_frame != 'native' or a.augmentation != 'none'
+                or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
+                or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source
+                or a.patient_ridge_readout or a.split_kernel_readout or a.polar_risk_readout
+                or a.paired_polar_loss or case_context_flow):
+            raise ValueError('Optical neighbours require the native source flow and direct polar readout')
     if getattr(a, 'polar_risk_readout', False):
         if (a.curvature_flow != 'source' or a.eye_frame != 'native' or a.augmentation != 'none'
                 or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
@@ -1030,7 +1039,7 @@ def saved_config_value(config, key):
     if key in ('image_local_residual', 'mean_change_reference', 'affine_function_flow', 'supervised_function_basis',
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
                'clinical_mixture_endpoint', 'patient_ridge_readout', 'split_kernel_readout',
-               'polar_risk_readout', 'paired_polar_loss') and key not in config:
+               'polar_risk_readout', 'paired_polar_loss', 'optical_neighbour_loss') and key not in config:
         return False
     if key in ('tomography', 'curvature_flow') and key not in config:
         return 'none'
@@ -1435,6 +1444,8 @@ def run_config(args):
         config.pop('patient_ridge_readout', None)
     if not config.get('paired_polar_loss'):
         config.pop('paired_polar_loss', None)
+    if not config.get('optical_neighbour_loss'):
+        config.pop('optical_neighbour_loss', None)
     return config
 
 
@@ -1647,6 +1658,11 @@ def run_fold(args, df, fold, device):
     if getattr(args, 'paired_polar_loss', False):
         from model.paired_polar import training_groups
         training_kwargs['references'] = training_groups(df, fold['train'])
+    if getattr(args, 'optical_neighbour_loss', False):
+        from model.optical_neighbours import optical_supervision
+        references, summary = optical_supervision(args, df, fold['train'])
+        training_kwargs['references'] = references
+        json_save(folder/'training_neighbour_diagnostic.json', summary)
     if getattr(args, 'patient_ridge_readout', False):
         from model.patient_ridge import fit_patient_ridge
         fitted, references = fit_patient_ridge(args, df, fold['train'], stats['image'], stats['clinical'])

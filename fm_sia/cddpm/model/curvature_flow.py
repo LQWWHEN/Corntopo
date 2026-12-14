@@ -111,6 +111,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
         self.scale = float(image['scale'])
         self.mode = args.curvature_flow
         self.paired_polar = getattr(args, 'paired_polar_loss', False)
+        self.optical_neighbours = getattr(args, 'optical_neighbour_loss', False)
         self.grid = PowerStencils()
 
     def clinical_prediction(self, features, clinical, pre, known, training_reference):
@@ -140,7 +141,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
             n = torch.randint(1, self.sample_steps + 1, (batch,), device=pre.device)
         else:
             n = (t.to(pre) * self.sample_steps).ceil().clamp(1, self.sample_steps)
-        context = None if self.paired_polar else training_reference
+        context = None if self.paired_polar or self.optical_neighbours else training_reference
         reference, initial, weights, (q, magnitude, phase) = self.dynamics(pre, clinical, pre_mask, context)
         velocity_D = self.grid.average_velocity(initial, weights, n, self.sample_steps)
         target_D = (post - reference) * self.scale
@@ -151,6 +152,10 @@ class CurvatureFlow(IndividualChangePolarSIA):
             from model.paired_polar import paired_polar_loss
             radial, axis = paired_polar_loss(magnitude, phase, target, training_reference,
                                              self.sia_ref, self.axis_min_magnitude)
+        elif self.optical_neighbours:
+            from model.optical_neighbours import neighbour_loss
+            radial, axis = neighbour_loss(magnitude, phase, target, training_reference,
+                                          self.sia_ref, self.axis_min_magnitude)
         else:
             radial = F.l1_loss(magnitude / self.sia_ref, target.norm(dim=-1) / self.sia_ref)
             axis = periodic_axis_loss(phase, target, self.axis_min_magnitude)
