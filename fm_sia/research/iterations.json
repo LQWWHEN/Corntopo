@@ -2568,7 +2568,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 3,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2598,7 +2598,8 @@
       "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93",
       "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
       "source_audit": "PASS",
-      "rank_initial_with_tuning": true
+      "rank_initial_with_tuning": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "091",
@@ -2810,6 +2811,46 @@
       ],
       "source_commit": "9df33ee466259d1af243f3a99a18c15307215cbf",
       "source_audit": "PASS"
+    },
+    {
+      "id": "096",
+      "parent": "090",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "proposal_id": "polar_residual_reweight",
+      "proposal": "ITERATION_096.md",
+      "config": "configs/iteration096.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "095",
+      "implementation_commit": "43eafed0864992a26816188968bb1e5db2789bcc",
+      "primary_versus": "090",
+      "clinical_control": "uniform_support_on_same_features",
+      "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93"
     }
   ],
   "artifact_policy": {
@@ -3004,19 +3045,23 @@
     "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "096",
+    "next_new_proposal": "097",
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
-      "090"
+      "090",
+      "090_1"
     ],
-    "latest_completed_trial": "089_5",
-    "active_trial": "090",
+    "latest_completed_trial": "090",
+    "active_trial": "090_1",
     "queued_trials": [
+      "090_2",
+      "090_3",
       "091",
       "092",
       "093",
       "094",
-      "095"
+      "095",
+      "096"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
@@ -9600,10 +9645,12 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_090_1.md",
       "config": "configs/tuning/090_1.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "recipe_commit": "417cd77e3d49617f124d02fbf2635ac5abbe81ce"
     },
     {
       "id": "090_2",
@@ -9619,10 +9666,12 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_090_2.md",
       "config": "configs/tuning/090_2.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "recipe_commit": "417cd77e3d49617f124d02fbf2635ac5abbe81ce"
     },
     {
       "id": "090_3",
@@ -9638,10 +9687,12 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_090_3.md",
       "config": "configs/tuning/090_3.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "recipe_commit": "417cd77e3d49617f124d02fbf2635ac5abbe81ce"
     }
   ],
   "campaign_status": "validation_running",
@@ -9903,6 +9954,9 @@
     ],
     "meridional_screened_gradient": [
       "095"
+    ],
+    "polar_residual_reweight": [
+      "096"
     ]
   },
   "native_replay_series": {
