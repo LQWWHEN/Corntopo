@@ -79,6 +79,11 @@ def fit_split_kernel(args, frame, labels, image, clinical, device):
     x = (x - center) / scale
     q = torch.from_numpy(numeric_features(rows, args.sia_columns)).double()
     references = patient_references(groups, q)
+    if getattr(args, 'paired_shape_loss', False):
+        sides = rows['pre_PATIENT_Eye'].str.strip().str.upper().map({'OD': 1., 'OS': -1.})
+        if sides.isna().any():
+            raise ValueError('Unknown eye side for shape supervision')
+        references = [np.r_[ref, side] for ref, side in zip(references, sides, strict=True)]
     digest = hashlib.sha256()
     for array in (x.numpy(), q.numpy(), np.stack(references)):
         digest.update(np.ascontiguousarray(array, dtype='<f8').tobytes())

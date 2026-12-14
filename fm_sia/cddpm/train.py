@@ -119,6 +119,8 @@ def get_args(argv=None):
                    help='Match SIA differences between training patients alongside individual targets')
     p.add_argument('--optical_neighbour_loss', action='store_true',
                    help='Use cross-patient optical neighbours for training-only polar supervision')
+    p.add_argument('--paired_shape_loss', action='store_true',
+                   help='Penalize projected shape disagreement between same-side training eyes')
     p.add_argument('--joint_support_reweight', action='store_true',
                    help='Refit both split-kernel regressions once with shared polar residual weights')
     p.add_argument('--split_kernel_readout', action='store_true',
@@ -278,6 +280,8 @@ def check_args(a):
                 or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source
                 or a.patient_ridge_readout or a.split_kernel_readout or case_context_flow):
             raise ValueError('Polar risk scores require the native source-only flow with fixed loss weights')
+    if getattr(a, 'paired_shape_loss', False) and (not a.split_kernel_readout or a.joint_support_reweight):
+        raise ValueError('Paired shape supervision requires the original split kernel readout')
     if getattr(a, 'joint_support_reweight', False) and not getattr(a, 'split_kernel_readout', False):
         raise ValueError('Joint support reweighting requires the split kernel readout')
     if getattr(a, 'split_kernel_readout', False):
@@ -1052,7 +1056,7 @@ def saved_config_value(config, key):
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
                'clinical_mixture_endpoint', 'patient_ridge_readout', 'split_kernel_readout',
                'polar_risk_readout', 'paired_polar_loss', 'optical_neighbour_loss',
-               'joint_support_reweight') and key not in config:
+               'joint_support_reweight', 'paired_shape_loss') and key not in config:
         return False
     if key in ('tomography', 'curvature_flow') and key not in config:
         return 'none'
@@ -1453,6 +1457,8 @@ def run_config(args):
         del config['graph_flow_endpoint']
     if not config.get('clinical_mixture_endpoint'):
         config.pop('clinical_mixture_endpoint', None)
+    if not config.get('paired_shape_loss'):
+        config.pop('paired_shape_loss', None)
     if not config.get('joint_support_reweight'):
         config.pop('joint_support_reweight', None)
     if not config.get('split_kernel_readout'):

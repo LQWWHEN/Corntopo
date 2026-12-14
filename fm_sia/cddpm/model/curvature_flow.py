@@ -112,6 +112,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
         self.mode = args.curvature_flow
         self.paired_polar = getattr(args, 'paired_polar_loss', False)
         self.optical_neighbours = getattr(args, 'optical_neighbour_loss', False)
+        self.paired_shape = getattr(args, 'paired_shape_loss', False)
         self.grid = PowerStencils()
 
     def clinical_prediction(self, features, clinical, pre, known, training_reference):
@@ -142,11 +143,18 @@ class CurvatureFlow(IndividualChangePolarSIA):
         else:
             n = (t.to(pre) * self.sample_steps).ceil().clamp(1, self.sample_steps)
         context = None if self.paired_polar or self.optical_neighbours else training_reference
+        if self.paired_shape and self.training:
+            if context is None:
+                raise ValueError('Shape supervision requires patient deletion and eye side')
+            context = context[:, :-1]
         reference, initial, weights, (q, magnitude, phase) = self.dynamics(pre, clinical, pre_mask, context)
         velocity_D = self.grid.average_velocity(initial, weights, n, self.sample_steps)
         target_D = (post - reference) * self.scale
         value, detail = self.grid.error_terms(velocity_D - target_D, mask)
         image_loss = value + detail
+        if self.paired_shape and self.training:
+            from model.shape_concordance import paired_shape_loss
+            image_loss = image_loss + .25 * paired_shape_loss(velocity_D, target_D, pre, mask, training_reference)
         target = sia_vector.to(pre)
         if self.paired_polar:
             from model.paired_polar import paired_polar_loss

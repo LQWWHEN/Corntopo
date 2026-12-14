@@ -88,7 +88,7 @@ def test_kernel_step_and_frozen_case(tmp_path):
     exercise_kernel_step(tmp_path, joint_reweight=False)
 
 
-def exercise_kernel_step(tmp_path, *, joint_reweight):
+def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False):
     torch.set_num_threads(1)
     train.seed_everything(90, strict=True)
     root = tmp_path/'data'
@@ -104,6 +104,8 @@ def exercise_kernel_step(tmp_path, *, joint_reweight):
             row[t+'_PATIENT_PatientID'] = str(max(j, 1))
             for key in ('LastName', 'FirstName', 'DateOfBirth'):
                 row[t+'_PATIENT_'+key] = None
+        if paired_shape:
+            row['pre_PATIENT_Eye'] = ' OD ' if j < 5 else 'os'
         rows.append(row)
         valid = (x*x + y*y < (44+j)**2) & ((x != j) | (y > 21))
         img = 44 + .015*x + .09*np.cos(.1*y + j) + .25*np.sin(.12*x)
@@ -117,6 +119,8 @@ def exercise_kernel_step(tmp_path, *, joint_reweight):
              '--invalid_zero','--save_predictions','--curvature_flow','source','--split_kernel_readout']
     if joint_reweight:
         flags.append('--joint_support_reweight')
+    if paired_shape:
+        flags.append('--paired_shape_loss')
     args = train.get_args(flags)
     training = list(range(8))
     stats = dict(clinical=feature_stats(df, training, CASE_FIELDS),
@@ -127,6 +131,8 @@ def exercise_kernel_step(tmp_path, *, joint_reweight):
     stats['split_kernel'] = fitted
     assert set(fitted) == {'center', 'scale', 'support_sha256'}
     assert np.array_equal(refs[0], refs[1])
+    if paired_shape:
+        assert refs[0].shape == (len(training)+2,) and refs[0][-1] == 1 and refs[7][-1] == -1
     changed = df.copy()
     changed.loc[9, 'delta_front_X'] = 999.
     assert fit_split_kernel(args, changed, training, stats['image'], stats['clinical'], cpu)[0] == fitted
