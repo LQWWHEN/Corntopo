@@ -119,7 +119,7 @@ def predict_case(model, args, stats, device, pre_path, clinical_values, sample_i
         result.update(point_estimator='deterministic radial harmonic power flow', point_ode_steps=model.sample_steps)
     if getattr(args, 'curvature_flow', 'none') != 'none':
         result.update(curvature_flow=args.curvature_flow, point_estimator='deterministic power flow',
-                      point_ode_steps=0 if args.curvature_flow in ('source', 'projected') else model.sample_steps)
+                      point_ode_steps=0 if args.curvature_flow in ('source', 'projected', 'screened') else model.sample_steps)
     if uses_context:
         result['context_mode'] = context_mode
     if uses_symmetric_center or uses_shortcut_center:

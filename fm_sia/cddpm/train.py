@@ -111,8 +111,8 @@ def get_args(argv=None):
                    help='Integrate individual departures from the training-fold mean power change')
     p.add_argument('--tomography', choices=['none', 'full', 'rings', 'support'], default='none',
                    help='Preoperative posterior curvature and pachymetry conditioning')
-    p.add_argument('--curvature_flow', choices=['none', 'local', 'pooled', 'source', 'exchange', 'projected'], default='none',
-                   help='Match local, pooled or coupled power flow, or use a constant or projected source')
+    p.add_argument('--curvature_flow', choices=['none', 'local', 'pooled', 'source', 'exchange', 'projected', 'screened'],
+                   default='none', help='Power evolution or a constant, projected or screened source')
     p.add_argument('--patient_ridge_readout', action='store_true',
                    help='Learn per-eye penalties for patient-excluded amplitude and axial regressions')
     p.add_argument('--paired_polar_loss', action='store_true',
@@ -258,6 +258,11 @@ def check_args(a):
                 or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source
                 or a.patient_ridge_readout or a.split_kernel_readout or a.polar_risk_readout or case_context_flow):
             raise ValueError('Paired polar losses require the local power flow and native polar point head')
+    if getattr(a, 'curvature_flow', 'none') == 'screened':
+        if (a.augmentation != 'none' or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT']
+                or a.sia_mode != 'vector' or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed'
+                or a.preop_vector_source or case_context_flow):
+            raise ValueError('Screened power requires the single-map native polar protocol')
     if getattr(a, 'optical_neighbour_loss', False):
         if (a.curvature_flow != 'source' or a.eye_frame != 'native' or a.augmentation != 'none'
                 or a.input_maps != ['FRONT'] or a.output_maps != ['FRONT'] or a.sia_mode != 'vector'
@@ -743,6 +748,9 @@ def build_model(args, stats=None):
     if getattr(args, 'curvature_flow', 'none') == 'projected':
         from model.projected_power import ProjectedPowerFlow
         return ProjectedPowerFlow(args, stats)
+    if getattr(args, 'curvature_flow', 'none') == 'screened':
+        from model.screened_power import ScreenedPowerFlow
+        return ScreenedPowerFlow(args, stats)
     if getattr(args, 'curvature_flow', 'none') != 'none':
         from model.curvature_flow import CurvatureFlow
         return CurvatureFlow(args, stats)
@@ -1209,8 +1217,9 @@ def sample_batch(model, batch, args, device, *, context_weights=None, reference_
         result = dict(pred=torch.stack([o['pred'] for o in outputs]).mean(0), sia_vector=q.mean(0),
                     sia=s.mean(0), sia_samples=s, sia_vector_samples=q,
                     sia_sample_std=s.std(0, unbiased=False), sia_from_mean_vector=q.mean(0).norm(dim=-1))
-        if 'pred_no_exchange' in outputs[0]:
-            result['pred_no_exchange'] = outputs[0]['pred_no_exchange']
+        for key in ('pred_no_exchange', 'pred_isotropic', 'pred_no_screen'):
+            if key in outputs[0]:
+                result[key] = outputs[0][key]
         if 'fixed_ridge_vector' in outputs[0]:
             result['fixed_ridge_vector'] = outputs[0]['fixed_ridge_vector']
         if 'risk_masses' in outputs[0]:
@@ -1323,13 +1332,15 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                         # Inference uses pre validity only; never use target validity to generate predictions.
                         raw = np.where(batch['mask_pre'][j].numpy().astype(bool), raw, np.nan)
                         np.save(output_dir/f'{stem}_pred_raw.npy', raw[0])
-                        if 'pred_no_exchange' in out:
-                            control = out['pred_no_exchange'][j].cpu().numpy() * stats['image']['scale']
+                        for name in ('no_exchange', 'isotropic', 'no_screen'):
+                            if 'pred_' + name not in out:
+                                continue
+                            control = out['pred_' + name][j].cpu().numpy() * stats['image']['scale']
                             control = np.where(batch['mask_pre'][j].numpy().astype(bool),
                                                control + stats['image']['minimum'], np.nan)
-                            sidecar = output_dir/f'{stem}_no_exchange_raw.npy'
+                            sidecar = output_dir/f'{stem}_{name}_raw.npy'
                             np.save(sidecar, control[0])
-                            row['no_exchange_sha256'] = hashlib.sha256(sidecar.read_bytes()).hexdigest()
+                            row[name + '_sha256'] = hashlib.sha256(sidecar.read_bytes()).hexdigest()
                         if 'sia' in out:
                             samples = dict(s=out['sia_samples'][:, j].cpu().numpy())
                             if 'sia_vector_samples' in out:
@@ -1359,7 +1370,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                                   point_ode_steps=model.sample_steps)
         if getattr(args, 'curvature_flow', 'none') != 'none':
             point_protocol.update(curvature_flow=args.curvature_flow, point_sampling='deterministic power flow',
-                                  point_ode_steps=0 if args.curvature_flow in ('source', 'projected') else model.sample_steps)
+                                  point_ode_steps=0 if args.curvature_flow in ('source', 'projected', 'screened') else model.sample_steps)
         if symmetric_flow:
             point_protocol['symmetric_residual_flow'] = True
         if shortcut_flow:
