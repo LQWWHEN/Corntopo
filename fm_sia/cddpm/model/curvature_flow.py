@@ -145,7 +145,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
         context = None if self.paired_polar or self.optical_neighbours else training_reference
         if self.paired_shape and self.training:
             if context is None:
-                raise ValueError('Shape supervision requires patient deletion and eye side')
+                raise ValueError('Shape supervision requires patient-excluded support and eye side')
             context = context[:, :-1]
         reference, initial, weights, (q, magnitude, phase) = self.dynamics(pre, clinical, pre_mask, context)
         velocity_D = self.grid.average_velocity(initial, weights, n, self.sample_steps)
