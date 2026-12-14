@@ -2569,7 +2569,7 @@
         "SIA_axis"
       ],
       "status": "validation_audited_test_pending",
-      "tuning_trials_used": 3,
+      "tuning_trials_used": 5,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
@@ -2896,7 +2896,9 @@
         "oracle_half",
         "oracle",
         "oracle_one_and_half"
-      ]
+      ],
+      "source_commit": "6b7e93cd04adcf30af28237fae49faf89be18ff5",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
@@ -3096,12 +3098,12 @@
     "temporary_checkpoint_trials": [
       "090",
       "090_1",
-      "090_2"
+      "090_2",
+      "090_3"
     ],
-    "latest_completed_trial": "090_1",
-    "active_trial": "090_2",
+    "latest_completed_trial": "090_2",
+    "active_trial": "090_3",
     "queued_trials": [
-      "090_3",
       "091",
       "092",
       "093",
@@ -4726,8 +4728,16 @@
           "lambda_sia": 0.5
         }
       ],
-      "hyperparameter_trials_used": 3,
-      "status": "registered"
+      "hyperparameter_trials_used": 5,
+      "status": "registered",
+      "planned_final_two": [
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ]
     }
   },
   "pre026_tuning_review": {
@@ -9715,12 +9725,14 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_090_2.md",
       "config": "configs/tuning/090_2.json",
       "test_evaluated": false,
       "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
-      "recipe_commit": "417cd77e3d49617f124d02fbf2635ac5abbe81ce"
+      "recipe_commit": "417cd77e3d49617f124d02fbf2635ac5abbe81ce",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "090_3",
@@ -9736,12 +9748,50 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "proposal": "TUNING_090_3.md",
       "config": "configs/tuning/090_3.json",
       "test_evaluated": false,
       "source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
       "recipe_commit": "417cd77e3d49617f124d02fbf2635ac5abbe81ce"
+    },
+    {
+      "id": "090_4",
+      "parent": "090",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "group": "tuning_from_090",
+      "trial": 4,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_sia": 2.0
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_090_4.md",
+      "config": "configs/tuning/090_4.json",
+      "test_evaluated": false
+    },
+    {
+      "id": "090_5",
+      "parent": "090",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "group": "tuning_from_090",
+      "trial": 5,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_axis": 0.5
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_090_5.md",
+      "config": "configs/tuning/090_5.json",
+      "test_evaluated": false
     }
   ],
   "campaign_status": "validation_running",
