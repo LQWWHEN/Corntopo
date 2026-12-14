@@ -110,6 +110,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
                          sia_ref=args.sia_ref, image_loss_units='diopter', image_scale=image['scale'])
         self.scale = float(image['scale'])
         self.mode = args.curvature_flow
+        self.paired_polar = getattr(args, 'paired_polar_loss', False)
         self.grid = PowerStencils()
 
     def clinical_prediction(self, features, clinical, pre, known, training_reference):
@@ -139,14 +140,20 @@ class CurvatureFlow(IndividualChangePolarSIA):
             n = torch.randint(1, self.sample_steps + 1, (batch,), device=pre.device)
         else:
             n = (t.to(pre) * self.sample_steps).ceil().clamp(1, self.sample_steps)
-        reference, initial, weights, (q, magnitude, phase) = self.dynamics(pre, clinical, pre_mask, training_reference)
+        context = None if self.paired_polar else training_reference
+        reference, initial, weights, (q, magnitude, phase) = self.dynamics(pre, clinical, pre_mask, context)
         velocity_D = self.grid.average_velocity(initial, weights, n, self.sample_steps)
         target_D = (post - reference) * self.scale
         value, detail = self.grid.error_terms(velocity_D - target_D, mask)
         image_loss = value + detail
         target = sia_vector.to(pre)
-        radial = F.l1_loss(magnitude / self.sia_ref, target.norm(dim=-1) / self.sia_ref)
-        axis = periodic_axis_loss(phase, target, self.axis_min_magnitude)
+        if self.paired_polar:
+            from model.paired_polar import paired_polar_loss
+            radial, axis = paired_polar_loss(magnitude, phase, target, training_reference,
+                                             self.sia_ref, self.axis_min_magnitude)
+        else:
+            radial = F.l1_loss(magnitude / self.sia_ref, target.norm(dim=-1) / self.sia_ref)
+            axis = periodic_axis_loss(phase, target, self.axis_min_magnitude)
         return dict(loss=image_loss + self.lambda_sia * radial + self.lambda_axis * axis,
                     loss_image=image_loss, loss_image_normalized=value / self.scale**2,
                     loss_power_value=value, loss_power_detail=detail, loss_sia=radial, loss_axis=axis,
