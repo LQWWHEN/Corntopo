@@ -58,7 +58,10 @@ def test_single_patient_and_zero_or_one_stable_target():
     for x, y, ids in [(.3, .4, [1, 1]), (.1, .02, [1, 2]), (0., .03, [1, 2])]:
         target = torch.tensor([[x, 0.], [0., y]])
         radial, axis = paired_polar_loss(magnitude, phase, target, torch.tensor(ids), 1., .1)
-        torch.testing.assert_close(radial, (magnitude - target.norm(dim=1)).abs().mean())
+        # Magnitude still uses both eyes when one or both axes fall below the threshold.
+        e = magnitude - target.norm(dim=1)
+        expected = e.abs().mean() if ids[0] == ids[1] else .25 * (e.abs().sum() + (e[0] - e[1]).abs())
+        torch.testing.assert_close(radial, expected)
         torch.testing.assert_close(axis, periodic_axis_loss(phase, target, .1))
     assert axis == 0 and torch.autograd.grad(axis, phase)[0].count_nonzero() == 0
 
