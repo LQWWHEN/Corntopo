@@ -2520,7 +2520,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2859,7 +2859,7 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "historical_replay",
+    "status": "training_validation",
     "date": "2026-12-14",
     "completed_through": "088",
     "private_summary_verified": true,
@@ -2872,20 +2872,20 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "093",
-    "checkpoint_file_count_status": "temporary_during_historical_replay",
-    "temporary_checkpoint_trials": [],
+    "checkpoint_file_count_status": "temporary_during_training",
+    "temporary_checkpoint_trials": [
+      "089"
+    ],
     "latest_completed_trial": "088_5",
-    "active_trial": null,
+    "active_trial": "089",
     "queued_trials": [
-      "089",
       "090",
       "091",
       "092"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
-    "final_report_model": "012",
-    "active_historical_replay": "055_1"
+    "final_report_model": "012"
   },
   "budget_policy_before_20261116": {
     "scope": "concrete_improvement_proposal",
@@ -9510,7 +9510,7 @@
   },
   "native_replay_series": {
     "plan_sha256": "59cbee0246cb6355acb3127849a0af4ca3158e408955bce755dfcac4fff20b66",
-    "status": "in_progress",
+    "status": "batch_completed",
     "order": [
       "055",
       "065",
@@ -9538,12 +9538,8 @@
     "original_test": "missing",
     "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
     "test_after_alignment_only": true,
-    "active": "055_1",
-    "queued": [
-      "055_2",
-      "055_3",
-      "055_5"
-    ],
+    "active": null,
+    "queued": [],
     "completed": [
       "055",
       "065",
@@ -9552,7 +9548,11 @@
       "054_2",
       "054_3",
       "054_4",
-      "054_5"
+      "054_5",
+      "055_1",
+      "055_2",
+      "055_3",
+      "055_5"
     ]
   },
   "stage_066_080": {
