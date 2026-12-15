@@ -88,7 +88,7 @@ def test_kernel_step_and_frozen_case(tmp_path):
     exercise_kernel_step(tmp_path, joint_reweight=False)
 
 
-def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, aperture=False):
+def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, aperture=False, radius_cdf=False):
     torch.set_num_threads(1)
     train.seed_everything(90, strict=True)
     root = tmp_path/'data'
@@ -123,6 +123,8 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, apertu
         flags.append('--paired_shape_loss')
     if aperture:
         flags.append('--aperture_moments')
+    if radius_cdf:
+        flags.append('--radius_cdf')
     args = train.get_args(flags)
     training = list(range(8))
     stats = dict(clinical=feature_stats(df, training, CASE_FIELDS),
@@ -155,7 +157,7 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, apertu
         train.forward_batch(model.train(), query, cpu)
     model.compile_support()
     first = train.sample_batch(model.eval(), query, args, cpu)
-    if joint_reweight:
+    if joint_reweight or radius_cdf:
         assert (first['fixed_ridge_vector'] - first['sia_vector']).abs().max() > 1e-7
     else:
         torch.testing.assert_close(first['fixed_ridge_vector'], first['sia_vector'])
@@ -173,7 +175,7 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, apertu
     assert all(g.abs().sum() > 0 and torch.isfinite(g).all() for g in grads)
     model.compile_support()
     point = train.sample_batch(model.eval(), query, args, cpu)
-    if joint_reweight:
+    if joint_reweight or radius_cdf:
         control = solve_pair(model.transform(bank[0])[0], bank[1], None)
         torch.testing.assert_close(model.fixed_radius, control[0])
         torch.testing.assert_close(model.fixed_direction, control[1])
@@ -181,6 +183,13 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, apertu
     else:
         torch.testing.assert_close(point['fixed_ridge_vector'], first['fixed_ridge_vector'])
     assert (point['sia_vector'] - point['fixed_ridge_vector']).abs().max() > 1e-7
+    if radius_cdf:
+        assert model.fit_radius.shape == (1,20,31) and model.fixed_radius.shape == (1,20,1)
+        torch.testing.assert_close(model.fit_direction,model.fixed_direction,atol=0,rtol=0)
+        for field in ('fixed_ridge_vector','sia_vector'):
+            assert point[field].norm() > 1e-6
+        normalize = lambda x: x/x.norm()
+        torch.testing.assert_close(normalize(point['sia_vector']),normalize(point['fixed_ridge_vector']))
     masked = dict(query, target=torch.full_like(query['target'],torch.nan), mask_post=torch.zeros_like(query['mask_post']),
                   sia_vector=torch.full_like(query['sia_vector'], torch.nan))
     check = train.sample_batch(model, masked, args, cpu)

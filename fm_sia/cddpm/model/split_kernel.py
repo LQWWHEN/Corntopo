@@ -9,6 +9,7 @@ from torch import nn
 from dataloader import numeric_features, read_raw_map
 from model.aperture_moments import ApertureMoments
 from model.curvature_flow import CurvatureFlow
+from model.radius_cdf import BINS, conditional_median, cumulative_targets
 from patient_cv import _labels_and_groups
 
 
@@ -110,7 +111,7 @@ def regress(z, y, include, intercept=None):
     return torch.cat((bias[:, None], slopes), dim=1)
 
 
-def solve_pair(features, q, references, *, joint_reweight=False):
+def solve_pair(features, q, references, *, joint_reweight=False, radius_cdf=False):
     """Fit each retained bank, optionally sharing a single residual weight across both tasks."""
     radius, phase = features
     length = q.norm(dim=1, keepdim=True)
@@ -123,7 +124,8 @@ def solve_pair(features, q, references, *, joint_reweight=False):
         include, middle = references[:, :-1], references[:, -1:]
     stable = include * (length.T >= STABLE).to(include)
     unit = q / length.clamp_min(1e-12)
-    radial = regress(radius, length, include, middle)
+    radial = (regress(radius, cumulative_targets(length), include) if radius_cdf
+              else regress(radius, length, include, middle))
     axial = regress(phase, unit, stable)
     if not joint_reweight:
         return radial, axial
@@ -139,10 +141,11 @@ def solve_pair(features, q, references, *, joint_reweight=False):
             regress(phase, unit, stable * weight))
 
 
-def polar(features, coefficients):
+def polar(features, coefficients, *, radius_cdf=False):
     def apply(x, w):
         return w[:, 0] + (x[:, None] @ w[:, 1:]).squeeze(1)
-    amplitude = apply(features[0], coefficients[0]).squeeze(1).clamp_min(0.)
+    score = apply(features[0], coefficients[0])
+    amplitude = conditional_median(score) if radius_cdf else score.squeeze(1).clamp_min(0.)
     raw = apply(features[1], coefficients[1])
     unit = torch.where(raw.norm(dim=-1, keepdim=True) > 1e-10, raw, raw.new_tensor([1., 0.]))
     angle = torch.atan2(unit[:, 1], unit[:, 0])
@@ -164,6 +167,7 @@ class SplitKernelFlow(CurvatureFlow):
         super().__init__(args, stats)
         del self.sia_readout
         self.joint_reweight = getattr(args, 'joint_support_reweight', False)
+        self.radius_cdf = getattr(args, 'radius_cdf', False)
         for key in ('center', 'scale'):
             values = torch.tensor(stats['split_kernel'][key], dtype=torch.float64)
             self.register_buffer('input_' + key, values, persistent=False)
@@ -173,9 +177,10 @@ class SplitKernelFlow(CurvatureFlow):
         self.phase_map = branch(PHASE_DIM)
         self.modulation = nn.Linear(RADIUS_DIM + PHASE_DIM, 128, bias=False)
         self.register_buffer('ready', torch.tensor(False))
-        for name, size in [('radius', (1, RADIUS_DIM+1, 1)), ('direction', (1, PHASE_DIM+1, 2))]:
-            for prefix in ('fit_', 'fixed_'):
-                self.register_buffer(prefix + name, torch.zeros(size, dtype=torch.float64))
+        for prefix in ('fit_', 'fixed_'):
+            width = BINS - 1 if self.radius_cdf and prefix == 'fit_' else 1
+            self.register_buffer(prefix + 'radius', torch.zeros(1, RADIUS_DIM+1, width, dtype=torch.float64))
+            self.register_buffer(prefix + 'direction', torch.zeros(1, PHASE_DIM+1, 2, dtype=torch.float64))
         self.training_support = None
 
     def transform(self, x):
@@ -188,9 +193,10 @@ class SplitKernelFlow(CurvatureFlow):
         """Refresh the frozen readouts at validation time, before selection and serialization."""
         x, q = self.training_support
         mapped, _ = self.transform(x)
-        control = mapped if self.joint_reweight else (x[:, :RADIUS_DIM], x)
+        control = mapped if self.joint_reweight or self.radius_cdf else (x[:, :RADIUS_DIM], x)
         for name, z in [('fit_', mapped), ('fixed_', control)]:
-            a, d = solve_pair(z, q, None, joint_reweight=self.joint_reweight and name == 'fit_')
+            a, d = solve_pair(z, q, None, joint_reweight=self.joint_reweight and name == 'fit_',
+                              radius_cdf=self.radius_cdf and name == 'fit_')
             getattr(self, name + 'radius').copy_(a)
             getattr(self, name + 'direction').copy_(d)
         self.ready.fill_(True)
@@ -210,12 +216,13 @@ class SplitKernelFlow(CurvatureFlow):
             self.ready.fill_(False)
             x, q = self.training_support
             support, _ = self.transform(x)
-            coefficients = solve_pair(support, q, training_reference, joint_reweight=self.joint_reweight)
+            coefficients = solve_pair(support, q, training_reference, joint_reweight=self.joint_reweight,
+                                      radius_cdf=self.radius_cdf)
         else:
             if training_reference is not None or not self.ready.item():
                 raise ValueError('Evaluation requires the compiled full training fold')
             coefficients = self.fit_radius, self.fit_direction
-        prediction = tuple(t.to(pre) for t in polar(query, coefficients))
+        prediction = tuple(t.to(pre) for t in polar(query, coefficients, radius_cdf=self.radius_cdf))
         spatial = self.unet.prepare_condition(self.condition_encoder(pre), clinical)
         gain, offset = (.1 * self.modulation(change).tanh())[:, :, None, None].chunk(2, dim=1)
         condition = spatial * (1 + gain) + offset
@@ -226,7 +233,7 @@ class SplitKernelFlow(CurvatureFlow):
     def sample(self, pre, clinical=None, noise=None, steps=None, method=None, pre_mask=None):
         output = super().sample(pre, clinical, noise, steps, method, pre_mask)
         x = self.inputs(pre, pre_mask, clinical)
-        control = self.transform(x)[0] if self.joint_reweight else (x[:, :RADIUS_DIM], x)
+        control = self.transform(x)[0] if self.joint_reweight or self.radius_cdf else (x[:, :RADIUS_DIM], x)
         fixed = polar(control, (self.fixed_radius, self.fixed_direction))
         output['fixed_ridge_vector'] = fixed[0].to(pre)
         return output
