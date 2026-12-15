@@ -2615,7 +2615,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2939,7 +2939,9 @@
       "start_after_group_test": "097",
       "implementation_commit": "ab446238a1d7577631a97d5ef155e2fb1a5ea538",
       "primary_versus": "090",
-      "sensitivity": "four held-out sectors of 60 degrees at diagonal meridians"
+      "sensitivity": "four held-out sectors of 60 degrees at diagonal meridians",
+      "source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
@@ -3122,7 +3124,7 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "historical_replay",
+    "status": "training_validation",
     "date": "2026-12-15",
     "completed_through": "090",
     "private_summary_verified": true,
@@ -3135,12 +3137,13 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "099",
-    "checkpoint_file_count_status": "temporary_during_historical_replay",
-    "temporary_checkpoint_trials": [],
+    "checkpoint_file_count_status": "temporary_during_training",
+    "temporary_checkpoint_trials": [
+      "091"
+    ],
     "latest_completed_trial": "090_5",
-    "active_trial": null,
+    "active_trial": "091",
     "queued_trials": [
-      "091",
       "092",
       "093",
       "094",
@@ -3151,8 +3154,7 @@
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
-    "final_report_model": "012",
-    "active_historical_replay": "060_5"
+    "final_report_model": "012"
   },
   "budget_policy_before_20261116": {
     "scope": "concrete_improvement_proposal",
@@ -10135,7 +10137,7 @@
   },
   "native_replay_series": {
     "plan_sha256": "59cbee0246cb6355acb3127849a0af4ca3158e408955bce755dfcac4fff20b66",
-    "status": "in_progress",
+    "status": "completed",
     "order": [
       "055",
       "065",
@@ -10163,7 +10165,7 @@
     "original_test": "missing",
     "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
     "test_after_alignment_only": true,
-    "active": "060_5",
+    "active": null,
     "queued": [],
     "completed": [
       "055",
@@ -10185,7 +10187,8 @@
       "060_1",
       "060_2",
       "060_3",
-      "060_4"
+      "060_4",
+      "060_5"
     ]
   },
   "stage_066_080": {
