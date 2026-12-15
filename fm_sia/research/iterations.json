@@ -2615,10 +2615,10 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
-      "test_evaluated": false,
+      "test_evaluated": true,
       "test_reporting_required": true,
       "preregistered_tuning_changes": [
         {
@@ -2644,7 +2644,9 @@
       "secondary_image_endpoint": "paired_remaining_skill_vs_086",
       "source_commit": "b9fbe7efb1658b09ffae6665393affefa704d28d",
       "source_audit": "PASS",
-      "checkpoint_state": "temporary_pending_all_config_tests"
+      "checkpoint_state": "cleaned",
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "092",
@@ -2658,7 +2660,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -3125,12 +3127,12 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "validation_frozen_test_pending",
+    "status": "training_validation",
     "date": "2026-12-15",
-    "completed_through": "090",
+    "completed_through": "091",
     "private_summary_verified": true,
     "public_summary": "STAGE_066_080.md",
-    "active_experiment_jobs": 0,
+    "active_experiment_jobs": 1,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -3138,14 +3140,13 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "099",
-    "checkpoint_file_count_status": "temporary_pending_all_config_tests",
+    "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
-      "091"
+      "092"
     ],
     "latest_completed_trial": "091",
-    "active_trial": null,
+    "active_trial": "092",
     "queued_trials": [
-      "092",
       "093",
       "094",
       "095",
@@ -3153,7 +3154,7 @@
       "097",
       "098"
     ],
-    "waiting_for_group": "091",
+    "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
     "final_report_model": "012"
   },
@@ -4789,6 +4790,18 @@
         "090_3",
         "090_4",
         "090_5"
+      ]
+    },
+    "tuning_from_091": {
+      "parent_id": "091",
+      "status": "completed",
+      "group_closed": true,
+      "selected_id": null,
+      "test_evaluated": true,
+      "checkpoint_files": 0,
+      "hyperparameter_trials_used": 0,
+      "test_members": [
+        "091"
       ]
     }
   },
