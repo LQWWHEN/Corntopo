@@ -2615,7 +2615,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2643,7 +2643,8 @@
       "primary_versus": "086",
       "secondary_image_endpoint": "paired_remaining_skill_vs_086",
       "source_commit": "b9fbe7efb1658b09ffae6665393affefa704d28d",
-      "source_audit": "PASS"
+      "source_audit": "PASS",
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "092",
@@ -3124,12 +3125,12 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "training_validation",
+    "status": "validation_frozen_test_pending",
     "date": "2026-12-15",
     "completed_through": "090",
     "private_summary_verified": true,
     "public_summary": "STAGE_066_080.md",
-    "active_experiment_jobs": 1,
+    "active_experiment_jobs": 0,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -3137,12 +3138,12 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "099",
-    "checkpoint_file_count_status": "temporary_during_training",
+    "checkpoint_file_count_status": "temporary_pending_all_config_tests",
     "temporary_checkpoint_trials": [
       "091"
     ],
-    "latest_completed_trial": "090_5",
-    "active_trial": "091",
+    "latest_completed_trial": "091",
+    "active_trial": null,
     "queued_trials": [
       "092",
       "093",
@@ -3152,7 +3153,7 @@
       "097",
       "098"
     ],
-    "waiting_for_group": null,
+    "waiting_for_group": "091",
     "last_authorized_new_iteration": "100",
     "final_report_model": "012"
   },
