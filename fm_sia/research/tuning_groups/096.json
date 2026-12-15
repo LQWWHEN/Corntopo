@@ -1,0 +1,27 @@
+{
+  "group": "tuning_from_096",
+  "group_closed": true,
+  "trial_count": 5,
+  "selected_id": "096_5",
+  "eligible_trials": [
+    "096",
+    "096_1",
+    "096_2",
+    "096_3",
+    "096_4",
+    "096_5"
+  ],
+  "selection_partition": "validation",
+  "decision_sha256": "347b91ecf91eb350c0c0d23ec9cba0c03220e3189110dc96d8016db54acf4866",
+  "test_status": "NOT_STARTED",
+  "policy": "ALL_CONFIGURATION_TESTS.md",
+  "method": "select_post050_group",
+  "test_members": [
+    "096",
+    "096_1",
+    "096_2",
+    "096_3",
+    "096_4",
+    "096_5"
+  ]
+}
