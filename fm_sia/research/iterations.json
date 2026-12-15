@@ -2845,8 +2845,8 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
-      "tuning_trials_used": 3,
+      "status": "validation_audited_test_pending",
+      "tuning_trials_used": 5,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
@@ -2874,7 +2874,8 @@
       "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93",
       "source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
       "source_audit": "PASS",
-      "rank_initial_with_tuning": true
+      "rank_initial_with_tuning": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "097",
@@ -3241,10 +3242,13 @@
     "next_new_proposal": null,
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
-      "096"
+      "096",
+      "096_1",
+      "096_2",
+      "096_3"
     ],
-    "latest_completed_trial": "095_5",
-    "active_trial": "096",
+    "latest_completed_trial": "096_2",
+    "active_trial": "096_3",
     "queued_trials": [
       "097",
       "098",
@@ -5104,8 +5108,16 @@
           "lambda_sia": 0.5
         }
       ],
-      "hyperparameter_trials_used": 3,
-      "status": "registered"
+      "hyperparameter_trials_used": 5,
+      "status": "registered",
+      "planned_final_two": [
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ]
     }
   },
   "pre026_tuning_review": {
@@ -10695,10 +10707,14 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "preregistered",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_096_1.md",
       "config": "configs/tuning/096_1.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "recipe_commit": "afe8fe1cf0a2abd37fabf58baded25977e74c22e",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "096_2",
@@ -10714,10 +10730,14 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "preregistered",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_096_2.md",
       "config": "configs/tuning/096_2.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "recipe_commit": "afe8fe1cf0a2abd37fabf58baded25977e74c22e",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "096_3",
@@ -10733,9 +10753,49 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_096_3.md",
       "config": "configs/tuning/096_3.json",
+      "test_evaluated": false,
+      "source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "recipe_commit": "afe8fe1cf0a2abd37fabf58baded25977e74c22e"
+    },
+    {
+      "id": "096_4",
+      "parent": "096",
+      "parent_source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "group": "tuning_from_096",
+      "trial": 4,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_sia": 2.0
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_096_4.md",
+      "config": "configs/tuning/096_4.json",
+      "test_evaluated": false
+    },
+    {
+      "id": "096_5",
+      "parent": "096",
+      "parent_source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "group": "tuning_from_096",
+      "trial": 5,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_axis": 0.5
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_096_5.md",
+      "config": "configs/tuning/096_5.json",
       "test_evaluated": false
     }
   ],
