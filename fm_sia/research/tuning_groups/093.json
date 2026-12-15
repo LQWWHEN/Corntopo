@@ -13,7 +13,7 @@
   ],
   "selection_partition": "validation",
   "decision_sha256": "36441ffcf1a02ed8566721125b5834176f33ee85f43902d11a31c8354c2d7e39",
-  "test_status": "NOT_STARTED",
+  "test_status": "COMPLETED",
   "policy": "ALL_CONFIGURATION_TESTS.md",
   "method": "select_post050_group",
   "test_members": [
@@ -23,5 +23,6 @@
     "093_3",
     "093_4",
     "093_5"
-  ]
+  ],
+  "checkpoint_files": 0
 }
