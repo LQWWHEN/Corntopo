@@ -38,6 +38,8 @@ $$
 
 [几何实现](../cddpm/model/aperture_moments.py) · [模型接口](../cddpm/model/split_kernel.py) · [训练配方](configs/iteration098.json) · [验收](../tests/test_aperture_moments.py)
 
+[固定扇区与患者配对统计](detail_metrics/aperture_scores.py) · [扇区方位及统计量验算](../tests/test_aperture_scores.py)
+
 ## 备注
 
 遮挡后方向矩的变化反映对缺测的敏感性，也可能反映扇区中真实功率结构的丢失。患者重采样区间基于归档模型，不含重新训练的波动。
