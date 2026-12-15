@@ -119,6 +119,8 @@ def get_args(argv=None):
                    help='Match SIA differences between training patients alongside individual targets')
     p.add_argument('--optical_neighbour_loss', action='store_true',
                    help='Use cross-patient optical neighbours for training-only polar supervision')
+    p.add_argument('--meridian_residual', action='store_true',
+                   help='Regress a stable-axis residual in the preoperative double-angle frame')
     p.add_argument('--radius_cdf', action='store_true',
                    help='Recover the magnitude median from a patient-deleted threshold regression')
     p.add_argument('--aperture_moments', action='store_true',
@@ -284,6 +286,10 @@ def check_args(a):
                 or a.sia_feature_fusion != 'lab' or a.loss_balance != 'fixed' or a.preop_vector_source
                 or a.patient_ridge_readout or a.split_kernel_readout or case_context_flow):
             raise ValueError('Polar risk scores require the native source-only flow with fixed loss weights')
+    if getattr(a, 'meridian_residual', False) and (
+            not a.split_kernel_readout or a.joint_support_reweight or a.paired_shape_loss
+            or a.aperture_moments or a.radius_cdf):
+        raise ValueError('Meridian residuals require the original split kernel readout')
     if getattr(a, 'radius_cdf', False) and (
             not a.split_kernel_readout or a.joint_support_reweight or a.paired_shape_loss or a.aperture_moments):
         raise ValueError('Magnitude threshold regression requires the original split kernel readout')
@@ -1066,7 +1072,8 @@ def saved_config_value(config, key):
                'case_context_flow', 'symmetric_residual_flow', 'shortcut_field_flow',
                'clinical_mixture_endpoint', 'patient_ridge_readout', 'split_kernel_readout',
                'polar_risk_readout', 'paired_polar_loss', 'optical_neighbour_loss',
-               'joint_support_reweight', 'paired_shape_loss', 'aperture_moments', 'radius_cdf') and key not in config:
+               'joint_support_reweight', 'paired_shape_loss', 'aperture_moments',
+               'radius_cdf', 'meridian_residual') and key not in config:
         return False
     if key in ('tomography', 'curvature_flow') and key not in config:
         return 'none'
@@ -1447,6 +1454,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                                  else 'linear and circular medians with mean controls' if getattr(args, 'polar_risk_readout', False)
                                  else 'joint polar refit with uniform support control' if getattr(args, 'joint_support_reweight', False)
                                  else 'magnitude CDF with matched scalar ridge control' if getattr(args, 'radius_cdf', False)
+                                 else 'meridian residual with isotropic control' if getattr(args, 'meridian_residual', False)
                                  else 'split feature kernels with identity control' if getattr(args, 'split_kernel_readout', False)
                                  else 'query-conditioned patient ridge with fixed-penalty control' if getattr(args, 'patient_ridge_readout', False)
                                  else 'deterministic preoperative-only magnitude/phase physical vector head' if getattr(args, 'sia_prediction', 'flow') == 'polar_direct'
@@ -1468,6 +1476,8 @@ def run_config(args):
         del config['graph_flow_endpoint']
     if not config.get('clinical_mixture_endpoint'):
         config.pop('clinical_mixture_endpoint', None)
+    if not config.get('meridian_residual'):
+        config.pop('meridian_residual', None)
     if not config.get('radius_cdf'):
         config.pop('radius_cdf', None)
     if not config.get('aperture_moments'):

@@ -88,7 +88,8 @@ def test_kernel_step_and_frozen_case(tmp_path):
     exercise_kernel_step(tmp_path, joint_reweight=False)
 
 
-def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, aperture=False, radius_cdf=False):
+def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, aperture=False, radius_cdf=False,
+                         meridian_residual=False):
     torch.set_num_threads(1)
     train.seed_everything(90, strict=True)
     root = tmp_path/'data'
@@ -125,6 +126,8 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, apertu
         flags.append('--aperture_moments')
     if radius_cdf:
         flags.append('--radius_cdf')
+    if meridian_residual:
+        flags.append('--meridian_residual')
     args = train.get_args(flags)
     training = list(range(8))
     stats = dict(clinical=feature_stats(df, training, CASE_FIELDS),
@@ -157,7 +160,7 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, apertu
         train.forward_batch(model.train(), query, cpu)
     model.compile_support()
     first = train.sample_batch(model.eval(), query, args, cpu)
-    if joint_reweight or radius_cdf:
+    if joint_reweight or radius_cdf or meridian_residual:
         assert (first['fixed_ridge_vector'] - first['sia_vector']).abs().max() > 1e-7
     else:
         torch.testing.assert_close(first['fixed_ridge_vector'], first['sia_vector'])
@@ -175,14 +178,19 @@ def exercise_kernel_step(tmp_path, *, joint_reweight, paired_shape=False, apertu
     assert all(g.abs().sum() > 0 and torch.isfinite(g).all() for g in grads)
     model.compile_support()
     point = train.sample_batch(model.eval(), query, args, cpu)
-    if joint_reweight or radius_cdf:
-        control = solve_pair(model.transform(bank[0])[0], bank[1], None)
+    if joint_reweight or radius_cdf or meridian_residual:
+        control = solve_pair(model.transform(bank[0])[0], bank[1], None, frame=model.frame(bank[0], isotropic=True))
         torch.testing.assert_close(model.fixed_radius, control[0])
         torch.testing.assert_close(model.fixed_direction, control[1])
         assert (point['fixed_ridge_vector'] - first['fixed_ridge_vector']).abs().max() > 1e-7
     else:
         torch.testing.assert_close(point['fixed_ridge_vector'], first['fixed_ridge_vector'])
     assert (point['sia_vector'] - point['fixed_ridge_vector']).abs().max() > 1e-7
+    if meridian_residual:
+        assert model.fit_direction.shape == (1, 55, 2)
+        torch.testing.assert_close(model.fit_radius, model.fixed_radius, atol=0, rtol=0)
+        torch.testing.assert_close(model.fit_direction[:, :35], model.fixed_direction[:, :35], atol=0, rtol=0)
+        torch.testing.assert_close(point['sia_vector'].norm(dim=-1), point['fixed_ridge_vector'].norm(dim=-1))
     if radius_cdf:
         assert model.fit_radius.shape == (1,20,31) and model.fixed_radius.shape == (1,20,1)
         torch.testing.assert_close(model.fit_direction,model.fixed_direction,atol=0,rtol=0)
