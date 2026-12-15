@@ -2661,7 +2661,7 @@
         "SIA_axis"
       ],
       "status": "validation_audited_test_pending",
-      "tuning_trials_used": 3,
+      "tuning_trials_used": 5,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
@@ -2985,7 +2985,9 @@
       "start_after_group_test": "098",
       "implementation_commit": "5daa517d973ec26a6b98b08e16651de56baadb4b",
       "primary_versus": "090",
-      "matched_control": "direct magnitude ridge using the same learned features and direction coefficients"
+      "matched_control": "direct magnitude ridge using the same learned features and direction coefficients",
+      "source_commit": "0dff4752c1d5bf78131e260a276599db6e855bdd",
+      "source_audit": "PASS"
     }
   ],
   "artifact_policy": {
@@ -3184,13 +3186,13 @@
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
       "092",
-      "092_1"
-    ],
-    "latest_completed_trial": "092",
-    "active_trial": "092_1",
-    "queued_trials": [
+      "092_1",
       "092_2",
-      "092_3",
+      "092_3"
+    ],
+    "latest_completed_trial": "092_2",
+    "active_trial": "092_3",
+    "queued_trials": [
       "093",
       "094",
       "095",
@@ -4872,8 +4874,16 @@
           "lambda_sia": 0.5
         }
       ],
-      "hyperparameter_trials_used": 3,
-      "status": "registered"
+      "hyperparameter_trials_used": 5,
+      "status": "registered",
+      "planned_final_two": [
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ]
     }
   },
   "pre026_tuning_review": {
@@ -9963,12 +9973,14 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_092_1.md",
       "config": "configs/tuning/092_1.json",
       "test_evaluated": false,
       "source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
-      "recipe_commit": "e4d66856e82e96861d43c783ee8f5a65b68c56f9"
+      "recipe_commit": "e4d66856e82e96861d43c783ee8f5a65b68c56f9",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "092_2",
@@ -9984,12 +9996,14 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "queued_for_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_092_2.md",
       "config": "configs/tuning/092_2.json",
       "test_evaluated": false,
       "source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
-      "recipe_commit": "e4d66856e82e96861d43c783ee8f5a65b68c56f9"
+      "recipe_commit": "e4d66856e82e96861d43c783ee8f5a65b68c56f9",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "092_3",
@@ -10005,12 +10019,50 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "proposal": "TUNING_092_3.md",
       "config": "configs/tuning/092_3.json",
       "test_evaluated": false,
       "source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
       "recipe_commit": "e4d66856e82e96861d43c783ee8f5a65b68c56f9"
+    },
+    {
+      "id": "092_4",
+      "parent": "092",
+      "parent_source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
+      "group": "tuning_from_092",
+      "trial": 4,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_sia": 2.0
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_092_4.md",
+      "config": "configs/tuning/092_4.json",
+      "test_evaluated": false
+    },
+    {
+      "id": "092_5",
+      "parent": "092",
+      "parent_source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
+      "group": "tuning_from_092",
+      "trial": 5,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_axis": 0.5
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_092_5.md",
+      "config": "configs/tuning/092_5.json",
+      "test_evaluated": false
     }
   ],
   "campaign_status": "validation_running",
