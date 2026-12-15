@@ -2846,7 +2846,7 @@
         "SIA_axis"
       ],
       "status": "training_validation",
-      "tuning_trials_used": 0,
+      "tuning_trials_used": 3,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
@@ -2873,7 +2873,8 @@
       "clinical_control": "uniform_support_on_same_features",
       "clinical_scoring_commit": "4a39e38ab313c44bc63e21615d096e4acf8efc93",
       "source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
-      "source_audit": "PASS"
+      "source_audit": "PASS",
+      "rank_initial_with_tuning": true
     },
     {
       "id": "097",
@@ -5079,6 +5080,32 @@
         "095_4",
         "095_5"
       ]
+    },
+    "tuning_from_096": {
+      "parent_id": "096",
+      "parent_source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "reserved_trials": [
+        "096_1",
+        "096_2",
+        "096_3",
+        "096_4",
+        "096_5"
+      ],
+      "maximum": 5,
+      "group_closed": false,
+      "planned_first_three": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        }
+      ],
+      "hyperparameter_trials_used": 3,
+      "status": "registered"
     }
   },
   "pre026_tuning_review": {
@@ -10653,6 +10680,63 @@
       "test_reporting_required": true,
       "group_closed": true,
       "checkpoint_files": 0
+    },
+    {
+      "id": "096_1",
+      "parent": "096",
+      "parent_source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "group": "tuning_from_096",
+      "trial": 1,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lr": 5e-05
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_096_1.md",
+      "config": "configs/tuning/096_1.json",
+      "test_evaluated": false
+    },
+    {
+      "id": "096_2",
+      "parent": "096",
+      "parent_source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "group": "tuning_from_096",
+      "trial": 2,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lr": 0.0002
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_096_2.md",
+      "config": "configs/tuning/096_2.json",
+      "test_evaluated": false
+    },
+    {
+      "id": "096_3",
+      "parent": "096",
+      "parent_source_commit": "1acfebc7744ed36d2a8029a1269830409d12e408",
+      "group": "tuning_from_096",
+      "trial": 3,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_sia": 0.5
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_096_3.md",
+      "config": "configs/tuning/096_3.json",
+      "test_evaluated": false
     }
   ],
   "campaign_status": "validation_running",
