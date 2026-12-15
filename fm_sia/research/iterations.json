@@ -2901,6 +2901,45 @@
       ],
       "source_commit": "6b7e93cd04adcf30af28237fae49faf89be18ff5",
       "source_audit": "PASS"
+    },
+    {
+      "id": "098",
+      "parent": "090",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "proposal_id": "aperture_adjusted_angular_power",
+      "proposal": "ITERATION_098.md",
+      "config": "configs/iteration098.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "097",
+      "implementation_commit": "ab446238a1d7577631a97d5ef155e2fb1a5ea538",
+      "primary_versus": "090",
+      "sensitivity": "four held-out sectors of 60 degrees at diagonal meridians"
     }
   ],
   "artifact_policy": {
@@ -3095,7 +3134,7 @@
     "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "098",
+    "next_new_proposal": "099",
     "checkpoint_file_count_status": "temporary_during_historical_replay",
     "temporary_checkpoint_trials": [],
     "latest_completed_trial": "090_5",
@@ -3107,12 +3146,13 @@
       "094",
       "095",
       "096",
-      "097"
+      "097",
+      "098"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
     "final_report_model": "012",
-    "active_historical_replay": "060_1"
+    "active_historical_replay": "060_5"
   },
   "budget_policy_before_20261116": {
     "scope": "concrete_improvement_proposal",
@@ -10088,6 +10128,9 @@
     ],
     "cross_patient_shape_concordance": [
       "097"
+    ],
+    "aperture_adjusted_angular_power": [
+      "098"
     ]
   },
   "native_replay_series": {
@@ -10120,13 +10163,8 @@
     "original_test": "missing",
     "validation_checks": "same config, normalization, 63 evaluations, selected epochs",
     "test_after_alignment_only": true,
-    "active": "060_1",
-    "queued": [
-      "060_2",
-      "060_3",
-      "060_4",
-      "060_5"
-    ],
+    "active": "060_5",
+    "queued": [],
     "completed": [
       "055",
       "065",
@@ -10143,7 +10181,11 @@
       "057_1",
       "057_3",
       "057_4",
-      "057_5"
+      "057_5",
+      "060_1",
+      "060_2",
+      "060_3",
+      "060_4"
     ]
   },
   "stage_066_080": {
