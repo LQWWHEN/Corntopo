@@ -3170,12 +3170,12 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "training_validation",
+    "status": "validation_frozen_test_pending",
     "date": "2026-12-15",
     "completed_through": "091",
     "private_summary_verified": true,
     "public_summary": "STAGE_066_080.md",
-    "active_experiment_jobs": 1,
+    "active_experiment_jobs": 0,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -3183,15 +3183,17 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": "100",
-    "checkpoint_file_count_status": "temporary_during_training",
+    "checkpoint_file_count_status": "temporary_pending_all_config_tests",
     "temporary_checkpoint_trials": [
       "092",
       "092_1",
       "092_2",
-      "092_3"
+      "092_3",
+      "092_4",
+      "092_5"
     ],
-    "latest_completed_trial": "092_2",
-    "active_trial": "092_3",
+    "latest_completed_trial": "092_5",
+    "active_trial": null,
     "queued_trials": [
       "093",
       "094",
@@ -3201,7 +3203,7 @@
       "098",
       "099"
     ],
-    "waiting_for_group": null,
+    "waiting_for_group": "092",
     "last_authorized_new_iteration": "100",
     "final_report_model": "012"
   },
@@ -10019,12 +10021,14 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_092_3.md",
       "config": "configs/tuning/092_3.json",
       "test_evaluated": false,
       "source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
-      "recipe_commit": "e4d66856e82e96861d43c783ee8f5a65b68c56f9"
+      "recipe_commit": "e4d66856e82e96861d43c783ee8f5a65b68c56f9",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "092_4",
@@ -10040,10 +10044,14 @@
       "change": {
         "lambda_sia": 2.0
       },
-      "status": "preregistered",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_092_4.md",
       "config": "configs/tuning/092_4.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
+      "recipe_commit": "01997c48b7311ae4097d6db3ff466f2d18936f38",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "092_5",
@@ -10059,10 +10067,14 @@
       "change": {
         "lambda_axis": 0.5
       },
-      "status": "preregistered",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_092_5.md",
       "config": "configs/tuning/092_5.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "42175245b17a9b9bf042102b8b3c2bae0dde5ced",
+      "recipe_commit": "01997c48b7311ae4097d6db3ff466f2d18936f38",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     }
   ],
   "campaign_status": "validation_running",
