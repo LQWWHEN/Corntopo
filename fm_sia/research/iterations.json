@@ -2752,7 +2752,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
+      "status": "validation_audited_test_pending",
       "tuning_trials_used": 3,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -2780,7 +2780,8 @@
       "secondary_sia_endpoint": "training_patient_optical_neighbour_diagnostic",
       "source_commit": "f7f9bf0fc5438a95b88a447c667ec5b17f8847f0",
       "source_audit": "PASS",
-      "rank_initial_with_tuning": true
+      "rank_initial_with_tuning": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     },
     {
       "id": "095",
@@ -2995,6 +2996,45 @@
       "matched_control": "direct magnitude ridge using the same learned features and direction coefficients",
       "source_commit": "0dff4752c1d5bf78131e260a276599db6e855bdd",
       "source_audit": "PASS"
+    },
+    {
+      "id": "100",
+      "parent": "090",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "proposal_id": "preoperative_meridian_direction_residual",
+      "proposal": "ITERATION_100.md",
+      "config": "configs/iteration100.json",
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "status": "queued_for_validation",
+      "tuning_trials_used": 0,
+      "tuning_trial_limit": 5,
+      "test_evaluated": false,
+      "test_reporting_required": true,
+      "preregistered_tuning_changes": [
+        {
+          "lr": 5e-05
+        },
+        {
+          "lr": 0.0002
+        },
+        {
+          "lambda_sia": 0.5
+        },
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ],
+      "start_after_group_test": "099",
+      "implementation_commit": "109f0a4d15170749c98d1bf342ab012ef962f440",
+      "primary_versus": "090",
+      "matched_control": "same features, amplitude and global direction, refit the local residual with equal frame norm and fixed orientation"
     }
   ],
   "artifact_policy": {
@@ -3189,19 +3229,23 @@
     "stop_after": "100",
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
-    "next_new_proposal": "100",
+    "next_new_proposal": null,
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
-      "094"
+      "094",
+      "094_1"
     ],
-    "latest_completed_trial": "093_5",
-    "active_trial": "094",
+    "latest_completed_trial": "094",
+    "active_trial": "094_1",
     "queued_trials": [
+      "094_2",
+      "094_3",
       "095",
       "096",
       "097",
       "098",
-      "099"
+      "099",
+      "100"
     ],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
@@ -10307,10 +10351,12 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_094_1.md",
       "config": "configs/tuning/094_1.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "f7f9bf0fc5438a95b88a447c667ec5b17f8847f0",
+      "recipe_commit": "e8149000ddf6e62d1242df2be88142514adb8c53"
     },
     {
       "id": "094_2",
@@ -10326,10 +10372,12 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_094_2.md",
       "config": "configs/tuning/094_2.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "f7f9bf0fc5438a95b88a447c667ec5b17f8847f0",
+      "recipe_commit": "e8149000ddf6e62d1242df2be88142514adb8c53"
     },
     {
       "id": "094_3",
@@ -10345,10 +10393,12 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "preregistered",
+      "status": "queued_for_validation",
       "proposal": "TUNING_094_3.md",
       "config": "configs/tuning/094_3.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "f7f9bf0fc5438a95b88a447c667ec5b17f8847f0",
+      "recipe_commit": "e8149000ddf6e62d1242df2be88142514adb8c53"
     }
   ],
   "campaign_status": "validation_running",
@@ -10622,6 +10672,9 @@
     ],
     "patient_deleted_amplitude_cdf": [
       "099"
+    ],
+    "preoperative_meridian_direction_residual": [
+      "100"
     ]
   },
   "native_replay_series": {
