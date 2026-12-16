@@ -2941,10 +2941,10 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "tuning_trials_used": 5,
       "tuning_trial_limit": 5,
-      "test_evaluated": false,
+      "test_evaluated": true,
       "test_reporting_required": true,
       "preregistered_tuning_changes": [
         {
@@ -2970,7 +2970,9 @@
       "source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
       "source_audit": "PASS",
       "rank_initial_with_tuning": true,
-      "checkpoint_state": "temporary_pending_all_config_tests"
+      "checkpoint_state": "cleaned",
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "099",
@@ -2984,7 +2986,7 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "queued_for_validation",
+      "status": "training_validation",
       "tuning_trials_used": 0,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
@@ -3235,12 +3237,12 @@
     "data_augmentation": 2
   },
   "campaign_state": {
-    "status": "validation_complete_freeze_pending",
+    "status": "training_validation",
     "date": "2026-12-16",
-    "completed_through": "097",
+    "completed_through": "098",
     "private_summary_verified": true,
     "public_summary": "STAGE_066_080.md",
-    "active_experiment_jobs": 0,
+    "active_experiment_jobs": 1,
     "experiment_checkpoint_files": null,
     "iteration021_started": true,
     "resume_requires_user_request": false,
@@ -3248,22 +3250,16 @@
     "private_iteration021_report_verified": true,
     "iteration022_started": true,
     "next_new_proposal": null,
-    "checkpoint_file_count_status": "temporary_pending_all_config_tests",
+    "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
-      "098",
-      "098_1",
-      "098_2",
-      "098_3",
-      "098_4",
-      "098_5"
+      "099"
     ],
     "latest_completed_trial": "098_5",
-    "active_trial": null,
+    "active_trial": "099",
     "queued_trials": [
-      "099",
       "100"
     ],
-    "waiting_for_group": "098",
+    "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
     "final_report_model": "012"
   },
@@ -5194,7 +5190,7 @@
         "098_5"
       ],
       "maximum": 5,
-      "group_closed": false,
+      "group_closed": true,
       "planned_first_three": [
         {
           "lr": 5e-05
@@ -5207,7 +5203,7 @@
         }
       ],
       "hyperparameter_trials_used": 5,
-      "status": "registered",
+      "status": "completed",
       "planned_final_two": [
         {
           "lambda_sia": 2.0
@@ -5215,6 +5211,17 @@
         {
           "lambda_axis": 0.5
         }
+      ],
+      "selected_id": "098_1",
+      "test_evaluated": true,
+      "checkpoint_files": 0,
+      "test_members": [
+        "098",
+        "098_1",
+        "098_2",
+        "098_3",
+        "098_4",
+        "098_5"
       ]
     }
   },
@@ -11055,14 +11062,16 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "proposal": "TUNING_098_1.md",
       "config": "configs/tuning/098_1.json",
-      "test_evaluated": false,
+      "test_evaluated": true,
       "source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
       "recipe_commit": "2e97751a10d7abc7165b7b7beacf0d0827641c99",
-      "checkpoint_state": "temporary_pending_all_config_tests",
-      "test_reporting_required": true
+      "checkpoint_state": "cleaned",
+      "test_reporting_required": true,
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "098_2",
@@ -11078,14 +11087,16 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "proposal": "TUNING_098_2.md",
       "config": "configs/tuning/098_2.json",
-      "test_evaluated": false,
+      "test_evaluated": true,
       "source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
       "recipe_commit": "2e97751a10d7abc7165b7b7beacf0d0827641c99",
-      "checkpoint_state": "temporary_pending_all_config_tests",
-      "test_reporting_required": true
+      "checkpoint_state": "cleaned",
+      "test_reporting_required": true,
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "098_3",
@@ -11101,14 +11112,16 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "proposal": "TUNING_098_3.md",
       "config": "configs/tuning/098_3.json",
-      "test_evaluated": false,
+      "test_evaluated": true,
       "source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
       "recipe_commit": "2e97751a10d7abc7165b7b7beacf0d0827641c99",
-      "checkpoint_state": "temporary_pending_all_config_tests",
-      "test_reporting_required": true
+      "checkpoint_state": "cleaned",
+      "test_reporting_required": true,
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "098_4",
@@ -11124,14 +11137,16 @@
       "change": {
         "lambda_sia": 2.0
       },
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "proposal": "TUNING_098_4.md",
       "config": "configs/tuning/098_4.json",
-      "test_evaluated": false,
+      "test_evaluated": true,
       "source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
       "recipe_commit": "31d2ce34df6742f05e487a6c248996e4bacbfbc4",
-      "checkpoint_state": "temporary_pending_all_config_tests",
-      "test_reporting_required": true
+      "checkpoint_state": "cleaned",
+      "test_reporting_required": true,
+      "group_closed": true,
+      "checkpoint_files": 0
     },
     {
       "id": "098_5",
@@ -11147,14 +11162,16 @@
       "change": {
         "lambda_axis": 0.5
       },
-      "status": "validation_audited_test_pending",
+      "status": "completed_test_once",
       "proposal": "TUNING_098_5.md",
       "config": "configs/tuning/098_5.json",
-      "test_evaluated": false,
+      "test_evaluated": true,
       "source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
       "recipe_commit": "31d2ce34df6742f05e487a6c248996e4bacbfbc4",
-      "checkpoint_state": "temporary_pending_all_config_tests",
-      "test_reporting_required": true
+      "checkpoint_state": "cleaned",
+      "test_reporting_required": true,
+      "group_closed": true,
+      "checkpoint_files": 0
     }
   ],
   "campaign_status": "validation_running",
