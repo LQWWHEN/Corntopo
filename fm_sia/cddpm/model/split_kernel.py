@@ -10,6 +10,7 @@ from dataloader import numeric_features, read_raw_map
 from model.aperture_moments import ApertureMoments
 from model.curvature_flow import CurvatureFlow
 from model.meridian_residual import fit_residual, meridian, rotate
+from model.module_controls import aperture_active, feature_control, silence_spectral_branch
 from model.radius_cdf import BINS, conditional_median, cumulative_targets
 from patient_cv import _labels_and_groups
 
@@ -77,12 +78,12 @@ def fit_split_kernel(args, frame, labels, image, clinical, device):
         values.append(np.where(known, (pre - image['minimum']) / image['scale'], 0.).astype(np.float32))
         masks.append(known)
     grid = quadrature()
-    correction = ApertureMoments(grid) if getattr(args, 'aperture_moments', False) else None
+    correction = ApertureMoments(grid) if aperture_active(args) else None
     x = moments(torch.from_numpy(np.stack(values))[:, None], torch.from_numpy(np.stack(masks))[:, None],
                 torch.from_numpy(covariates), grid, correction)
     center, std = x.mean(0), x.std(0, unbiased=False)
     scale = torch.where(std >= 1e-8, std, 1.)
-    x = (x - center) / scale
+    x = feature_control((x - center) / scale, getattr(args, 'module_control', 'none'))
     q = torch.from_numpy(numeric_features(rows, args.sia_columns)).double()
     references = patient_references(groups, q)
     if getattr(args, 'paired_shape_loss', False):
@@ -177,12 +178,15 @@ class SplitKernelFlow(CurvatureFlow):
         del self.sia_readout
         self.joint_reweight = getattr(args, 'joint_support_reweight', False)
         self.radius_cdf = getattr(args, 'radius_cdf', False)
-        self.meridian_residual = getattr(args, 'meridian_residual', False)
+        self.meridian_residual = getattr(args, 'meridian_residual', False) and self.module_control != 'without_residual'
         for key in ('center', 'scale'):
             values = torch.tensor(stats['split_kernel'][key], dtype=torch.float64)
             self.register_buffer('input_' + key, values, persistent=False)
         self.register_buffer('grid_weights', quadrature(), persistent=False)
-        self.aperture = ApertureMoments(self.grid_weights) if getattr(args, 'aperture_moments', False) else None
+        self.aperture = ApertureMoments(self.grid_weights) if aperture_active(args) else None
+        if self.module_control == 'without_spectral':
+            for layer in self.unet.fno.fno_blocks.convs:
+                layer.register_forward_hook(silence_spectral_branch)
         self.radial_map = branch(RADIUS_DIM)
         self.phase_map = branch(PHASE_DIM)
         self.modulation = nn.Linear(RADIUS_DIM + PHASE_DIM, 128, bias=False)
@@ -197,13 +201,15 @@ class SplitKernelFlow(CurvatureFlow):
     def transform(self, x):
         base = (x[:, :RADIUS_DIM], x)
         changes = (self.radial_map(base[0].float()), self.phase_map(base[1].float()))
+        if self.module_control == 'linear_readout':
+            return base, torch.cat(changes, dim=1)
         return tuple(z + dz for z, dz in zip(base, changes, strict=True)), torch.cat(changes, dim=1)
 
     def frame(self, x, *, isotropic=False):
         if not self.meridian_residual:
             return None
         raw = x * self.input_scale + self.input_center
-        return meridian(raw, self.scale, isotropic=isotropic)
+        return meridian(raw, self.scale, isotropic=isotropic or self.module_control == 'fixed_frame')
 
     @torch.no_grad()
     def compile_support(self):
@@ -222,12 +228,26 @@ class SplitKernelFlow(CurvatureFlow):
 
     def inputs(self, pre, mask, clinical):
         raw = moments(pre, mask, clinical, self.grid_weights, self.aperture)
-        return (raw - self.input_center) / self.input_scale
+        return feature_control((raw - self.input_center) / self.input_scale, self.module_control)
+
+    def image_condition(self, pre, clinical, change):
+        if self.module_control == 'without_spatial':
+            zeros = pre.new_zeros((len(pre), 64, *pre.shape[-2:]))
+            embedding, tokens = self.unet.clinical_encoder(clinical)
+            spatial = self.unet.clinical_fusion(zeros, embedding, tokens)
+        elif self.module_control == 'without_film':
+            spatial = self.unet.project_features(self.condition_encoder(pre))
+        else:
+            spatial = self.unet.prepare_condition(self.condition_encoder(pre), clinical)
+        if self.module_control == 'without_bridge':
+            return spatial
+        gain, offset = (.1 * self.modulation(change).tanh())[:, :, None, None].chunk(2, dim=1)
+        return spatial * (1 + gain) + offset
 
     def fields(self, pre, clinical, pre_mask, training_reference=None):
         known = pre_mask.to(pre)
         pre = torch.where(known.bool(), pre, 0.)
-        reference = pre + self.reference(pre, known)
+        reference = pre if self.module_control == 'without_mean' else pre + self.reference(pre, known)
         inputs = self.inputs(pre, known, clinical)
         query, change = self.transform(inputs)
         if self.training:
@@ -244,11 +264,11 @@ class SplitKernelFlow(CurvatureFlow):
             coefficients = self.fit_radius, self.fit_direction
         values = polar(query, coefficients, radius_cdf=self.radius_cdf, frame=self.frame(inputs))
         prediction = tuple(t.to(pre) for t in values)
-        spatial = self.unet.prepare_condition(self.condition_encoder(pre), clinical)
-        gain, offset = (.1 * self.modulation(change).tanh())[:, :, None, None].chunk(2, dim=1)
-        condition = spatial * (1 + gain) + offset
+        condition = self.image_condition(pre, clinical, change)
         coeff = self.unet.velocity(torch.cat((reference, condition), dim=1))
-        return reference, self.grid.smooth(coeff[:, :1], known), None, prediction
+        source = (coeff[:, :1] * known if self.module_control == 'without_smoothing'
+                  else self.grid.smooth(coeff[:, :1], known))
+        return reference, source, None, prediction
 
     @torch.no_grad()
     def sample(self, pre, clinical=None, noise=None, steps=None, method=None, pre_mask=None):

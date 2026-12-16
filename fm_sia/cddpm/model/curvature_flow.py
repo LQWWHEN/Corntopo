@@ -110,6 +110,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
                          sia_ref=args.sia_ref, image_loss_units='diopter', image_scale=image['scale'])
         self.scale = float(image['scale'])
         self.mode = args.curvature_flow
+        self.module_control = getattr(args, 'module_control', 'none')
         self.paired_polar = getattr(args, 'paired_polar_loss', False)
         self.optical_neighbours = getattr(args, 'optical_neighbour_loss', False)
         self.paired_shape = getattr(args, 'paired_shape_loss', False)
@@ -151,7 +152,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
         velocity_D = self.grid.average_velocity(initial, weights, n, self.sample_steps)
         target_D = (post - reference) * self.scale
         value, detail = self.grid.error_terms(velocity_D - target_D, mask)
-        image_loss = value + detail
+        image_loss = value if self.module_control == 'without_detail' else value + detail
         if self.paired_shape and self.training:
             from model.shape_concordance import paired_shape_loss
             image_loss = image_loss + .25 * paired_shape_loss(velocity_D, target_D, pre, mask, training_reference)

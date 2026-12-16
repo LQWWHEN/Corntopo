@@ -23,6 +23,7 @@ from visualization import save_visuals, visualization_spec
 from model.encoder import ConditionEncoder
 from model.unet import ConditionalUNet
 from model.ema import EMA
+from model.module_controls import CONTROLS, check_control
 from model.fm_sia import JointFlowMatching, fixed_sia_noise
 from clinical_features import prepare_clinical_features, PRE_VECTOR, EYE_SIGN
 from task_balancing import (BALANCE_DEFAULTS, build_task_balancer,
@@ -119,6 +120,8 @@ def get_args(argv=None):
                    help='Match SIA differences between training patients alongside individual targets')
     p.add_argument('--optical_neighbour_loss', action='store_true',
                    help='Use cross-patient optical neighbours for training-only polar supervision')
+    p.add_argument('--module_control', choices=CONTROLS, default='none',
+                   help='Fixed single-module control for the validation-selected models through 100')
     p.add_argument('--meridian_residual', action='store_true',
                    help='Regress a stable-axis residual in the preoperative double-angle frame')
     p.add_argument('--radius_cdf', action='store_true',
@@ -254,6 +257,7 @@ def get_args(argv=None):
 
 
 def check_args(a):
+    check_control(a)
     case_context_flow = getattr(a, 'case_context_flow', False)
     symmetric_flow = getattr(a, 'symmetric_residual_flow', False)
     shortcut_flow = getattr(a, 'shortcut_field_flow', False)
@@ -1054,6 +1058,8 @@ def make_loader(dataset, args, device, shuffle=False, generator=None):
 
 def saved_config_value(config, key):
     """Recover historical defaults for checkpoints without newer options."""
+    if key == 'module_control':
+        return config.get(key, 'none')
     if key in ('polar_ablation', 'masked_haar_endpoint', 'transport_power_endpoint', 'graph_flow_endpoint'):
         return config.get(key, 'none')
     if key in ('sia_quartile_weight', 'axis_reliability_scale') and key not in config:
@@ -1454,6 +1460,7 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
                                  else 'linear and circular medians with mean controls' if getattr(args, 'polar_risk_readout', False)
                                  else 'joint polar refit with uniform support control' if getattr(args, 'joint_support_reweight', False)
                                  else 'magnitude CDF with matched scalar ridge control' if getattr(args, 'radius_cdf', False)
+                                 else 'split kernel intervention: '+args.module_control if getattr(args, 'module_control', 'none') != 'none'
                                  else 'meridian residual with isotropic control' if getattr(args, 'meridian_residual', False)
                                  else 'split feature kernels with identity control' if getattr(args, 'split_kernel_readout', False)
                                  else 'query-conditioned patient ridge with fixed-penalty control' if getattr(args, 'patient_ridge_readout', False)
@@ -1468,6 +1475,8 @@ def evaluate(model, loader, device, args, stats, output_dir=None, *, partition='
 
 def run_config(args):
     config = vars(args).copy()
+    if config.get('module_control') == 'none':
+        del config['module_control']
     if config.get('curvature_flow') == 'none':
         del config['curvature_flow']
     if config.get('tomography') == 'none':
