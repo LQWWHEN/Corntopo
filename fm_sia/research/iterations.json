@@ -3031,8 +3031,8 @@
         "SIA_magnitude",
         "SIA_axis"
       ],
-      "status": "training_validation",
-      "tuning_trials_used": 3,
+      "status": "validation_audited_test_pending",
+      "tuning_trials_used": 5,
       "tuning_trial_limit": 5,
       "test_evaluated": false,
       "test_reporting_required": true,
@@ -3059,7 +3059,8 @@
       "matched_control": "same features, amplitude and global direction, refit the local residual with equal frame norm and fixed orientation",
       "source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
       "source_audit": "PASS",
-      "rank_initial_with_tuning": true
+      "rank_initial_with_tuning": true,
+      "checkpoint_state": "temporary_pending_all_config_tests"
     }
   ],
   "artifact_policy": {
@@ -3257,10 +3258,13 @@
     "next_new_proposal": null,
     "checkpoint_file_count_status": "temporary_during_training",
     "temporary_checkpoint_trials": [
-      "100"
+      "100",
+      "100_1",
+      "100_2",
+      "100_3"
     ],
-    "latest_completed_trial": "099_5",
-    "active_trial": "100",
+    "latest_completed_trial": "100_2",
+    "active_trial": "100_3",
     "queued_trials": [],
     "waiting_for_group": null,
     "last_authorized_new_iteration": "100",
@@ -5295,8 +5299,16 @@
           "lambda_sia": 0.5
         }
       ],
-      "hyperparameter_trials_used": 3,
-      "status": "registered"
+      "hyperparameter_trials_used": 5,
+      "status": "registered",
+      "planned_final_two": [
+        {
+          "lambda_sia": 2.0
+        },
+        {
+          "lambda_axis": 0.5
+        }
+      ]
     }
   },
   "pre026_tuning_review": {
@@ -11386,10 +11398,14 @@
       "change": {
         "lr": 5e-05
       },
-      "status": "preregistered",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_100_1.md",
       "config": "configs/tuning/100_1.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "recipe_commit": "6efc24aebcbc0cd402ebd188ef76b788c67cdbcf",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "100_2",
@@ -11405,10 +11421,14 @@
       "change": {
         "lr": 0.0002
       },
-      "status": "preregistered",
+      "status": "validation_audited_test_pending",
       "proposal": "TUNING_100_2.md",
       "config": "configs/tuning/100_2.json",
-      "test_evaluated": false
+      "test_evaluated": false,
+      "source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "recipe_commit": "6efc24aebcbc0cd402ebd188ef76b788c67cdbcf",
+      "checkpoint_state": "temporary_pending_all_config_tests",
+      "test_reporting_required": true
     },
     {
       "id": "100_3",
@@ -11424,9 +11444,49 @@
       "change": {
         "lambda_sia": 0.5
       },
-      "status": "preregistered",
+      "status": "training_validation",
       "proposal": "TUNING_100_3.md",
       "config": "configs/tuning/100_3.json",
+      "test_evaluated": false,
+      "source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "recipe_commit": "6efc24aebcbc0cd402ebd188ef76b788c67cdbcf"
+    },
+    {
+      "id": "100_4",
+      "parent": "100",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "group": "tuning_from_100",
+      "trial": 4,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_sia": 2.0
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_100_4.md",
+      "config": "configs/tuning/100_4.json",
+      "test_evaluated": false
+    },
+    {
+      "id": "100_5",
+      "parent": "100",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "group": "tuning_from_100",
+      "trial": 5,
+      "outputs": [
+        "postoperative_image",
+        "SIA_magnitude",
+        "SIA_axis"
+      ],
+      "change": {
+        "lambda_axis": 0.5
+      },
+      "status": "preregistered",
+      "proposal": "TUNING_100_5.md",
+      "config": "configs/tuning/100_5.json",
       "test_evaluated": false
     }
   ],
