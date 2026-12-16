@@ -1,0 +1,27 @@
+{
+  "group": "tuning_from_100",
+  "group_closed": true,
+  "trial_count": 5,
+  "selected_id": "100_4",
+  "eligible_trials": [
+    "100",
+    "100_1",
+    "100_2",
+    "100_3",
+    "100_4",
+    "100_5"
+  ],
+  "selection_partition": "validation",
+  "decision_sha256": "14bde8679ee0b4fd056b18b9ebc7642897ff1f28eb2b87f3b87cf9734101679a",
+  "test_status": "NOT_STARTED",
+  "policy": "ALL_CONFIGURATION_TESTS.md",
+  "method": "select_post050_group",
+  "test_members": [
+    "100",
+    "100_1",
+    "100_2",
+    "100_3",
+    "100_4",
+    "100_5"
+  ]
+}
