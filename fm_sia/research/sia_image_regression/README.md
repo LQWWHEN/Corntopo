@@ -38,6 +38,10 @@
 
 直接回归的临床背景参见 [SIA 统计和机器学习比较](https://www.tandfonline.com/doi/full/10.1080/02713683.2026.2662391)。方法依据包括 [ResNet](https://openaccess.thecvf.com/content_cvpr_2016/html/He_Deep_Residual_Learning_CVPR_2016_paper.html)、[Swin Transformer](https://www.microsoft.com/en-us/research/publication/swin-transformer-hierarchical-vision-transformer-using-shifted-windows/)、[ConvNeXt V2](https://github.com/facebookresearch/ConvNeXt-V2)、[TabM](https://proceedings.iclr.cc/paper_files/paper/2025/hash/c1ba41c694834aeef91ae161711d4939-Abstract-Conference.html)、[DINOv2](https://github.com/facebookresearch/dinov2) 和 [ResNet-18 官方权重](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18)。
 
+## 预测配对诊断
+
+在读取本批验证结果前另行约定一项描述性检查。[诊断入口](alignment.py) 只读取已保存的验证和 Test 预测。逐折计算正确配对误差与所有交叉配对误差之差，保留两侧边际分布。幅值用绝对误差，向量用交叉均方误差的平方根，轴位在同一稳定子集内计算平均周期距离。该检查不改变验证决策。
+
 ## 备注
 
 这些先进方法取自通用视觉或表格基准。此任务的优劣由同协议实测决定。外部预训练、从头训练与历史联合模型的监督条件分别列明。区间描述固定预测下的患者抽样不确定性。定量结果、运行清单和原始记录留在私有环境。
