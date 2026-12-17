@@ -1,0 +1,76 @@
+{
+  "scope": "post-100 fixed SIA regression controls",
+  "folds": [
+    1,
+    2,
+    3
+  ],
+  "n_splits": 10,
+  "seed": 42,
+  "image_size": 128,
+  "input_maps": [
+    "FRONT"
+  ],
+  "conditions": [
+    "pre_age_years",
+    "pre_GENERAL DATA_Cornea Front Astig",
+    "pre_GENERAL DATA_K Max (Front)",
+    "pre_GENERAL DATA_Pachy Min"
+  ],
+  "sia_columns": [
+    "delta_front_X",
+    "delta_front_Y"
+  ],
+  "stable_D": 0.1,
+  "modalities": [
+    "I",
+    "IC"
+  ],
+  "methods": [
+    "ridge",
+    "svr",
+    "forest",
+    "tabm",
+    "resnet18",
+    "convnextv2_atto",
+    "swin_tiny",
+    "frozen_resnet18",
+    "frozen_dinov2"
+  ],
+  "pca_dimensions": 24,
+  "grid_side": 16,
+  "epochs": 200,
+  "batch_size": 8,
+  "eval_every": 10,
+  "learning_rate": 0.0001,
+  "weight_decay": 0.0001,
+  "checkpoint_key": "SIA_MAE",
+  "validation_rank": [
+    "SIA_MAE",
+    "SIA_RMSE",
+    "Vector_RMSE",
+    "Axis_nonzero_MAE_deg",
+    "Axis_ge_0p1D_MAE_deg"
+  ],
+  "tie_break": [
+    "Vector_RMSE",
+    "SIA_MAE",
+    "method_id"
+  ],
+  "tuning_allowed": false,
+  "bootstrap": {
+    "unit": "shared patient multiplicities across folds, equal fold means",
+    "resamples": 10000,
+    "seed": 2026,
+    "contrast": "IC minus I",
+    "primary": [
+      "SIA_MAE",
+      "Vector_RMSE",
+      "Axis_ge_0p1D_MAE_deg"
+    ]
+  },
+  "asset_sha256": {
+    "frozen_dinov2": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+    "frozen_resnet18": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+  }
+}

@@ -12066,5 +12066,25 @@
     },
     "private_report": "verified",
     "resume_requires_user_request": true
+  },
+  "sia_image_regression": {
+    "status": "registered",
+    "scope": "supplementary_fixed_controls_after_100",
+    "iterations_paused": true,
+    "methods": 9,
+    "modalities": [
+      "I",
+      "IC"
+    ],
+    "configurations": 18,
+    "folds": [
+      1,
+      2,
+      3
+    ],
+    "tuning_allowed": false,
+    "protocol": "sia_image_regression/protocol.json",
+    "method": "sia_image_regression/README.md",
+    "runner": "sia_image_regression/run.py"
   }
 }
