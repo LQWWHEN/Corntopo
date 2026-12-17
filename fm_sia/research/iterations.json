@@ -12092,5 +12092,19 @@
     "test_scope": "all_frozen_configurations",
     "replay": "passed",
     "temporary_fitted_objects_remaining": 0
+  },
+  "pentacam_standard": {
+    "status": "registered",
+    "scope": "supplementary_fixed_controls_after_100",
+    "iterations_paused": true,
+    "protocol": "pentacam_standard/protocol.json",
+    "method": "pentacam_standard/README.md",
+    "preprocessing": "../preprocessing/pentacam.py",
+    "controls": {
+      "100_P01": "100_4",
+      "100_P02": "098_1"
+    },
+    "tuning_allowed": false,
+    "test_scope": "all_frozen_configurations"
   }
 }

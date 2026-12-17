@@ -1,0 +1,100 @@
+{
+  "version": "pentacam_style_9mm_v1",
+  "scope": "supplementary_fixed_controls_after_100",
+  "iterations_paused": true,
+  "primary_model": "100_4",
+  "tuning": false,
+  "model_selection": false,
+  "arms": [
+    {
+      "id": "100_P01",
+      "parent": "100_4",
+      "role": "primary",
+      "parent_source": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e"
+    },
+    {
+      "id": "100_P02",
+      "parent": "098_1",
+      "role": "replication",
+      "parent_source": "7d0a35e089b2895591e41139aa526bc61a1ebead"
+    }
+  ],
+  "routine": {
+    "input": "raw/FRONT in diopters, independently per eye and visit",
+    "diameter_mm": 9,
+    "step_mm": 0.1,
+    "native_vertex": [
+      70,
+      70
+    ],
+    "crop_vertex": [
+      64,
+      64
+    ],
+    "cells": 6361,
+    "fill": "normalized Gaussian on original finite in-disk values only",
+    "sigma_mm": 0.2,
+    "original_values": "unchanged",
+    "outside": "NaN",
+    "image_supervision": "complete disk including estimates",
+    "clinical": "original four covariates and original SIA labels"
+  },
+  "training": {
+    "folds": [
+      1,
+      2,
+      3
+    ],
+    "pool": 10,
+    "epochs": 200,
+    "batch_size": 8,
+    "seed": 42,
+    "ema": false,
+    "config": "parent except data_root and save_dir",
+    "monitor_minutes": 60,
+    "checkpoint": "per-fold minimum normalized validation MAE on complete disk",
+    "test": "all fixed arms after both validation audits and freeze; selected original weights only",
+    "cleanup": "remove verified checkpoints after each test"
+  },
+  "comparison": {
+    "endpoint": "P01 minus 100_4 (frozen output mapped to the same 9 mm disk) in MAE_raw (D)",
+    "secondary": "P02 minus 098_1, clinical endpoints, observed and filled subsets",
+    "reference": "each raw parent retained without reselection; also score preoperative map and training-only mean-change reference with training median magnitude and stable circular mean phase",
+    "normalization": "shared per-fold training range from processed FRONT",
+    "image": [
+      "PSNR",
+      "SSIM",
+      "RMSE",
+      "MAE",
+      "RMSE_raw",
+      "MAE_raw"
+    ],
+    "sia": [
+      "SIA_MAE",
+      "SIA_RMSE",
+      "Vector_RMSE",
+      "Axis_ge_0p1D_MAE_deg",
+      "Axis_nonzero_MAE_deg"
+    ],
+    "axis": "period 180 degrees, true magnitude >= 0.1 D primary; > 1e-8 nonzero; undefined prediction 90 degrees",
+    "regions": [
+      "full_disk",
+      "original_pair",
+      "observed_post",
+      "filled_post",
+      "any_fill"
+    ],
+    "splits": [
+      "validation",
+      "test"
+    ],
+    "aggregation": "equal weight across 3 folds with population SD",
+    "bootstrap": {
+      "unit": "patient, one draw shared by both eyes, folds and arms",
+      "repetitions": 5000,
+      "seed": 1218,
+      "interval": "paired percentile 95%, secondary intervals descriptive"
+    },
+    "sensitivity": "test exclude patients who occurred in any validation fold, no model selection"
+  }
+}
