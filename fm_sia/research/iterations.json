@@ -12094,17 +12094,30 @@
     "temporary_fitted_objects_remaining": 0
   },
   "pentacam_standard": {
-    "status": "registered",
+    "status": "complete_verified_and_cleaned",
     "scope": "supplementary_fixed_controls_after_100",
     "iterations_paused": true,
     "protocol": "pentacam_standard/protocol.json",
     "method": "pentacam_standard/README.md",
     "preprocessing": "../preprocessing/pentacam.py",
+    "single_exam": "../preprocessing/prepare_front.py",
+    "training_source": "d6555a22929f1c56db263404ce2d18e290b89e5a",
+    "comparison": "pentacam_standard/compare.py",
+    "comparison_source": "88dbf0c18b09a0545c5fb4cde7ba2252b6cce9b2",
+    "single_exam_source": "78eb73fe7f5e9ce638d60a2e9af93e7218f28983",
     "controls": {
       "100_P01": "100_4",
       "100_P02": "098_1"
     },
     "tuning_allowed": false,
-    "test_scope": "all_frozen_configurations"
+    "folds": [
+      1,
+      2,
+      3
+    ],
+    "test_scope": "all_frozen_configurations",
+    "validation_readback": "passed",
+    "matched_domain_verification": "passed",
+    "remaining_checkpoints": 0
   }
 }
