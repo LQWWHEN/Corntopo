@@ -12068,7 +12068,7 @@
     "resume_requires_user_request": true
   },
   "sia_image_regression": {
-    "status": "registered",
+    "status": "complete_verified_and_cleaned",
     "scope": "supplementary_fixed_controls_after_100",
     "iterations_paused": true,
     "methods": 9,
@@ -12085,6 +12085,12 @@
     "tuning_allowed": false,
     "protocol": "sia_image_regression/protocol.json",
     "method": "sia_image_regression/README.md",
-    "runner": "sia_image_regression/run.py"
+    "runner": "sia_image_regression/run.py",
+    "source": "3d87cfa6b2b2ebf351cb401e6e0492560913f184",
+    "pairing_check": "sia_image_regression/alignment.py",
+    "pairing_revision": "73305c03aecf0fdc475fdb13c3bd5dadc72e1ee1",
+    "test_scope": "all_frozen_configurations",
+    "replay": "passed",
+    "temporary_fitted_objects_remaining": 0
   }
 }
