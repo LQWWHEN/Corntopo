@@ -4,7 +4,7 @@ CONTROLS = (
     'none', 'without_residual', 'fixed_frame', 'without_mean',
     'without_bridge', 'without_detail', 'native_moments', 'without_smoothing',
     'without_spectral', 'without_spatial', 'without_film', 'linear_readout',
-    'without_clinical', 'without_coverage', 'without_power',
+    'without_clinical', 'without_coverage', 'without_power', 'without_direct_power',
 )
 
 
@@ -19,9 +19,10 @@ def check_control(args):
         raise ValueError('Direction residual control requires a meridian residual')
     if mode == 'native_moments' and not args.aperture_moments:
         raise ValueError('Uncorrected moments require an aperture-corrected parent')
-    if mode in ('without_power', 'without_coverage', 'without_clinical', 'linear_readout') and (
-            args.aperture_moments or args.meridian_residual):
-        raise ValueError('Feature removal is defined for the original split-kernel parent')
+    if mode == 'without_power' and args.meridian_residual:
+        raise ValueError('Use without_direct_power to preserve the meridian frame')
+    if mode == 'without_direct_power' and not args.meridian_residual:
+        raise ValueError('Separate direct power removal requires a meridian frame')
 
 
 def feature_control(x, mode):

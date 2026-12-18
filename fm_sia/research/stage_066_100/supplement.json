@@ -1,0 +1,223 @@
+{
+  "selection_protocol": "9c2a8bda71844353f0ecd14dcb0ddfd02c1635fb",
+  "selection_sha256": "f125320b566969086ec8f9cee5aea241429b3e31eedab6ac619614a346ad4725",
+  "fixed_after": 100,
+  "tuning": false,
+  "original_plan_sha256": "49f8bf5cf67a98a6f862886e4224bf3ef7773d6be3c3c1e78bf358f53f022438",
+  "paired_modules": [
+    "linear_readout",
+    "without_bridge",
+    "without_clinical",
+    "without_coverage",
+    "without_detail",
+    "without_film",
+    "without_mean",
+    "without_power",
+    "without_smoothing",
+    "without_spatial",
+    "without_spectral"
+  ],
+  "shared_contrasts": [
+    {
+      "id": "100_A33",
+      "parent": "098_1",
+      "parent_source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
+      "block": "common",
+      "module": "without_power",
+      "label": "方向的功率特征",
+      "change": "方向回归去掉三个环带均值和十二个角向功率矩，保留临床量与覆盖量",
+      "primary": "Axis_ge_0p1D_MAE_deg",
+      "scope": "shared_retraining",
+      "evidence": "100_A18"
+    }
+  ],
+  "controls": [
+    {
+      "id": "100_A22",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "paper",
+      "module": "without_spatial",
+      "label": "多尺度术前特征",
+      "change": "移除术前四尺度特征，保留参考图、直接临床 FiLM 与临床回归调制",
+      "primary": "adjusted_accuracy",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A23",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "paper",
+      "module": "without_smoothing",
+      "label": "功率源平滑",
+      "change": "直接使用术前有效区的预测功率源，跳过掩膜归一化高斯平滑",
+      "primary": "highpass_rmse_D",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A24",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "paper",
+      "module": "without_spectral",
+      "label": "Fourier 卷积",
+      "change": "将每个 Fourier 层的频域卷积支路输出置零，保留跳接与通道混合",
+      "primary": "MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A25",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "paper",
+      "module": "without_film",
+      "label": "直接临床 FiLM",
+      "change": "跳过临床编码与 FiLM，保留术前多尺度投影及临床回归调制",
+      "primary": "MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A26",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "paper",
+      "module": "linear_readout",
+      "label": "回归特征变换",
+      "change": "两路回归使用标准化原始特征，图像调制仍使用可学习特征变化量",
+      "primary": "Vector_RMSE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A27",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "paper",
+      "module": "without_clinical",
+      "label": "回归的四项临床量",
+      "change": "两路回归均去掉四项术前临床量，图像的直接临床 FiLM 保持不变",
+      "primary": "SIA_MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A28",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "paper",
+      "module": "without_coverage",
+      "label": "扫描覆盖特征",
+      "change": "两路回归均去掉十五项显式扫描覆盖量，保留像素有效掩膜",
+      "primary": "SIA_MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A29",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "paper",
+      "module": "without_direct_power",
+      "label": "方向的功率特征",
+      "change": "方向回归特征与图像调制均不读十五项功率矩，另行保留构建个体子午线坐标所需的二阶谐波",
+      "primary": "Axis_ge_0p1D_MAE_deg",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A30",
+      "parent": "098_1",
+      "parent_source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
+      "block": "common",
+      "module": "linear_readout",
+      "label": "回归特征变换",
+      "change": "两路回归使用标准化原始特征，图像调制仍使用可学习特征变化量",
+      "primary": "Vector_RMSE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A31",
+      "parent": "098_1",
+      "parent_source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
+      "block": "common",
+      "module": "without_clinical",
+      "label": "回归的四项临床量",
+      "change": "两路回归均去掉四项术前临床量，图像的直接临床 FiLM 保持不变",
+      "primary": "SIA_MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A32",
+      "parent": "098_1",
+      "parent_source_commit": "7d0a35e089b2895591e41139aa526bc61a1ebead",
+      "block": "common",
+      "module": "without_coverage",
+      "label": "扫描覆盖特征",
+      "change": "两路回归均去掉十五项显式扫描覆盖量，保留像素有效掩膜",
+      "primary": "SIA_MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A34",
+      "parent": "090_1",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "block": "common",
+      "module": "without_mean",
+      "label": "训练折平均变化",
+      "change": "仅以本眼术前图作为功率变化参照，保持训练折图像归一化不变",
+      "primary": "MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A35",
+      "parent": "090_1",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "block": "common",
+      "module": "without_detail",
+      "label": "二阶差分监督",
+      "change": "图像损失只优化物理功率值，继续记录两尺度二阶差分误差",
+      "primary": "highpass_rmse_D",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A36",
+      "parent": "090_1",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "block": "common",
+      "module": "without_smoothing",
+      "label": "功率源平滑",
+      "change": "直接使用术前有效区的预测功率源，跳过掩膜归一化高斯平滑",
+      "primary": "highpass_rmse_D",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A37",
+      "parent": "090_1",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "block": "common",
+      "module": "without_spectral",
+      "label": "Fourier 卷积",
+      "change": "将每个 Fourier 层的频域卷积支路输出置零，保留跳接与通道混合",
+      "primary": "MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A38",
+      "parent": "090_1",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "block": "common",
+      "module": "without_spatial",
+      "label": "多尺度术前特征",
+      "change": "移除术前四尺度特征，保留参考图、直接临床 FiLM 与临床回归调制",
+      "primary": "adjusted_accuracy",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_A39",
+      "parent": "090_1",
+      "parent_source_commit": "5505550e4d28280acd14a1e2aa1334fc0aabcf9f",
+      "block": "common",
+      "module": "without_film",
+      "label": "直接临床 FiLM",
+      "change": "跳过临床编码与 FiLM，保留术前多尺度投影及临床回归调制",
+      "primary": "MAE",
+      "scope": "retrain"
+    }
+  ]
+}

@@ -12119,5 +12119,32 @@
     "validation_readback": "passed",
     "matched_domain_verification": "passed",
     "remaining_checkpoints": 0
+  },
+  "matched_module_supplement": {
+    "status": "fixed_before_training",
+    "after": "100",
+    "new_iteration": false,
+    "plan": "stage_066_100/supplement.json",
+    "method": "stage_066_100/SUPPLEMENT.md",
+    "parents": [
+      "100_4",
+      "098_1",
+      "090_1"
+    ],
+    "common_interventions": 11,
+    "additional_contrasts": 18,
+    "additional_trainings": 17,
+    "shared_control": {
+      "100_A33": "100_A18"
+    },
+    "folds": [
+      1,
+      2,
+      3
+    ],
+    "epochs": 200,
+    "tuning_allowed": false,
+    "test_scope": "all_frozen_configurations",
+    "test_selection": false
   }
 }

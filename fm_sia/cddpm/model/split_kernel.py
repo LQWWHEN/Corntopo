@@ -199,6 +199,10 @@ class SplitKernelFlow(CurvatureFlow):
         self.training_support = None
 
     def transform(self, x):
+        # The support and query frames are computed from the unmodified x.
+        # Only the readout and its learned modulation lose the power coordinates.
+        if self.module_control == 'without_direct_power':
+            x = feature_control(x, 'without_power')
         base = (x[:, :RADIUS_DIM], x)
         changes = (self.radial_map(base[0].float()), self.phase_map(base[1].float()))
         if self.module_control == 'linear_readout':

@@ -29,6 +29,10 @@ def test_cli_and_bank():
         arguments(['--module_control', 'fixed_frame'])
     with pytest.raises(ValueError, match='aperture'):
         arguments(['--module_control', 'native_moments'])
+    with pytest.raises(ValueError, match='meridian'):
+        arguments(['--meridian_residual', '--module_control', 'without_power'])
+    with pytest.raises(ValueError, match='meridian'):
+        arguments(['--module_control', 'without_direct_power'])
     for name, a, b in [('without_clinical',0,4), ('without_coverage',4,19), ('without_power',19,34)]:
         bank = torch.arange(1.,1+7*34).reshape(7,34)
         changed = feature_control(bank, name)
@@ -38,12 +42,35 @@ def test_cli_and_bank():
         assert torch.equal(changed[[2,6]],feature_control(bank[[2,6]],name))
 
 
+@torch.no_grad()
+def test_shared_power_removal():
+    """Removing all power inputs eliminates the only difference between 090_1 and 098_1."""
+    args = arguments(['--aperture_moments', '--module_control', 'without_power'])
+    assert aperture_active(args)
+    from model.split_kernel import ApertureMoments, moments, quadrature
+    grid = quadrature()
+    g = torch.Generator().manual_seed(225)
+    pre = torch.randn(12, 1, 128, 128, generator=g)
+    mask = torch.rand(pre.shape, generator=g) > .25
+    clinical = torch.randn(12, 4, generator=g)
+    rng = torch.get_rng_state()
+    correction = ApertureMoments(grid)
+    assert torch.equal(torch.get_rng_state(), rng) and not correction.state_dict()
+    raw = [moments(pre, mask, clinical, grid, op) for op in (None, correction)]
+    assert not torch.equal(raw[0][:, RADIUS_DIM:], raw[1][:, RADIUS_DIM:])
+    def retained(z):
+        mu = z[:-2].mean(0)
+        sd = z[:-2].std(0, unbiased=False).clamp_min(1.e-8)
+        return feature_control((z - mu) / sd, 'without_power')
+    assert torch.equal(retained(raw[0]), retained(raw[1]))
+
+
 @pytest.mark.parametrize('control', CONTROLS[1:])
 @torch.no_grad()
 def test_intervention(control):
     torch.set_num_threads(1)
     train.seed_everything(785, strict=True)
-    extra = ['--meridian_residual'] if control in ('without_residual','fixed_frame') else (
+    extra = ['--meridian_residual'] if control in ('without_residual','fixed_frame','without_direct_power') else (
             ['--aperture_moments'] if control in ('native_moments','without_spectral') else [])
     args = arguments(['--module_control',control,*extra])
     assert train.run_config(args)['module_control']==control
@@ -52,7 +79,7 @@ def test_intervention(control):
                  split_kernel=dict(center=[0.]*PHASE_DIM, scale=[1.]*PHASE_DIM))
     m = train.build_model(args,stats).eval()
     assert (m.aperture is not None)==aperture_active(args)==(control=='without_spectral')
-    assert m.meridian_residual==(control=='fixed_frame')
+    assert m.meridian_residual==(control in ('fixed_frame','without_direct_power'))
     m.radial_map[2].weight.normal_(0.,.05)
     m.phase_map[2].weight.normal_(0.,.05)
     x = feature_control(torch.randn(12,PHASE_DIM,dtype=torch.float64),control)
@@ -71,6 +98,13 @@ def test_intervention(control):
         assert delta.abs().sum()>0
     if control=='fixed_frame':
         assert (m.frame(x)[:,1]==0).all() and (m.frame(x)[:,0]>=0).all()
+    if control=='without_direct_power':
+        for z in (x, now):
+            other=z.clone()
+            other[:,RADIUS_DIM:]*=-1
+            torch.testing.assert_close(m.transform(z),m.transform(other))
+            torch.testing.assert_close(m.frame(z),-m.frame(other))
+            assert m.frame(z).abs().sum()>0
     if control=='without_bridge':
         assert torch.equal(m.image_condition(pre,clinical,delta),m.image_condition(pre,clinical,delta+2))
     if control=='without_spatial':
