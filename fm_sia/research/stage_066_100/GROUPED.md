@@ -50,3 +50,16 @@ P11、P12、P13 分别关闭 A、B、C，P14 关闭三组。P15 恢复实测覆�
 G10 的参考为本眼术前图，常速源只屏蔽无效位置。G11 再关闭回归特征变换与图像调制。G10 与 A03、A23、100_4 另构成平均变化和输出平滑的完整二乘二。G11 与 G03 的固定回归需给出相同的逐眼向量。输入标准化、直接临床 FiLM、患者划分、损失和选权规则均不变。
 
 这是解释性对照，主问题和论文主体沿用原约定。分析使用去除后改善为正的方向，三折等权、配对患者重采样，另从归档检查共同第 20 轮验证。两项对照在同一块内独立重训，先统一冻结验证选择，再分别回载原权重测试、验收和清理。没有额外调参或新的迭代编号。
+
+## 组合对照的报告方式
+
+正文以同一个完整模型为中心。比较表将图像、散光和联合输出分列。消融表只列共同骨架、分别删除 A 或 B 或 C、完整模型五行。测试与验证分开呈现。四项主要对比列明估计差、区间和逐折方向。补充材料保留完整八格、组内二乘二、方向功率路径、幅值输入、预处理与精简对照。主表与补表均按未舍入结果标记每列最优和次优。
+
+- 开关的组织参考 [SEM，CVPR 2024，§4.4](https://openaccess.thecvf.com/content/CVPR2024/papers/Huang_Going_Beyond_Multi-Task_Dense_Prediction_with_Synergy_Embedding_Models_CVPR_2024_paper.pdf#page=7) 和 [Uni-Med，NeurIPS 2024，§4.2](https://proceedings.neurips.cc/paper_files/paper/2024/file/941938d6c3c57b4ef4a518965e238a6d-Paper-Conference.pdf#page=7)。任务内设计、跨任务连接与内部设置分开。
+- 结果编排参考 [RegConDIS，MICCAI 2025，表 2](https://papers.miccai.org/miccai-2025/paper/2212_paper.pdf#page=8) 与 [MICCAI 2025 的血管分割论文，表 2–3](https://papers.miccai.org/miccai-2025/paper/0782_paper.pdf#page=8)。两个输出使用同一组控制，并为关键组内假设保留独立的四格比较。
+- 额外分析只使用存档预测与验证轨迹。逐折按验证选轮的正式结果与统一第 20 轮的验证诊断分开。圆域与原生方案比较时，另固定圆内两次检查共同实测的位置与归一化。分区图仅用聚合误差。
+- 主要对照和精简对照的统计实现分别见 [grouped_effects.py](grouped_effects.py) 和 [direct_effects.py](direct_effects.py)。精简对照以删除后改善为正。
+
+## 验收状态
+
+九项原生分组、五项统一圆域与两项原生精简均已完成三折训练和全部配置的冻结测试，合计 48 个训练折。各块通过验收，临时权重已清理。无调参，无新迭代。定量结果和稿件保留在研究组内部。研究停在第 100 轮。

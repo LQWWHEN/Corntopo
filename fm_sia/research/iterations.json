@@ -12156,7 +12156,7 @@
     "private_report": "verified"
   },
   "grouped_paper_controls": {
-    "status": "fixed_prior_to_training",
+    "status": "completed_paused",
     "parent": "100_4",
     "plan": "stage_066_100/grouped.json",
     "protocol": "stage_066_100/GROUPED.md",
@@ -12187,7 +12187,11 @@
       "new_trainings": 5,
       "plan": "stage_066_100/grouped_circle.json",
       "selection": false,
-      "tuning": false
+      "tuning": false,
+      "status": "completed",
+      "training_source": "88a8fbf46bef62af279af36007ebad7eebca3c1a",
+      "common_measured_pixels": "verified",
+      "coverage_control": "100_P15"
     },
     "simplification": {
       "parent": "100_4",
@@ -12198,7 +12202,20 @@
       ],
       "selection": false,
       "tuning": false,
-      "status": "fixed_prior_to_training"
-    }
+      "status": "completed",
+      "training_source": "5241f75f9b93a0ecea4fd8a8502f981c9b37d17d",
+      "analysis_source": "6861cc743026fad1560e2fe8ff3f13b47aa6bd97",
+      "analysis": "stage_066_100/direct_effects.py"
+    },
+    "validation_frozen": true,
+    "test": "all_verified",
+    "paired_intervals": "completed",
+    "common_validation_epoch": 20,
+    "cross_fold_validation_exclusion": "completed",
+    "total_controls": 16,
+    "training_folds": 48,
+    "total_epochs": 9600,
+    "remaining_checkpoints": 0,
+    "private_report": "verified"
   }
 }
