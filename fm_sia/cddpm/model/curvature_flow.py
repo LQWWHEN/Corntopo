@@ -7,6 +7,7 @@ from torch.nn import functional as F
 from model.conditional_fno import ConditionalFNO
 from model.encoder import ConditionEncoder
 from model.fm_common import masked_mse
+from model.module_controls import removes
 from model.polar_sia import IndividualChangePolarSIA, periodic_axis_loss
 
 
@@ -152,7 +153,7 @@ class CurvatureFlow(IndividualChangePolarSIA):
         velocity_D = self.grid.average_velocity(initial, weights, n, self.sample_steps)
         target_D = (post - reference) * self.scale
         value, detail = self.grid.error_terms(velocity_D - target_D, mask)
-        image_loss = value if self.module_control == 'without_detail' else value + detail
+        image_loss = value if removes(self.module_control, 'without_detail') else value + detail
         if self.paired_shape and self.training:
             from model.shape_concordance import paired_shape_loss
             image_loss = image_loss + .25 * paired_shape_loss(velocity_D, target_D, pre, mask, training_reference)

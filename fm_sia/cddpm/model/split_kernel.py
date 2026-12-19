@@ -10,7 +10,7 @@ from dataloader import numeric_features, read_raw_map
 from model.aperture_moments import ApertureMoments
 from model.curvature_flow import CurvatureFlow
 from model.meridian_residual import fit_residual, meridian, rotate
-from model.module_controls import aperture_active, feature_control, silence_spectral_branch
+from model.module_controls import aperture_active, feature_control, removes, silence_spectral_branch
 from model.radius_cdf import BINS, conditional_median, cumulative_targets
 from patient_cv import _labels_and_groups
 
@@ -113,7 +113,8 @@ def regress(z, y, include, intercept=None):
     return torch.cat((bias[:, None], slopes), dim=1)
 
 
-def solve_pair(features, q, references, *, joint_reweight=False, radius_cdf=False, frame=None):
+def solve_pair(features, q, references, *, joint_reweight=False, radius_cdf=False, frame=None,
+               magnitude_features=None):
     """Fit each retained bank, optionally sharing a single residual weight across both tasks."""
     radius, phase = features
     length = q.norm(dim=1, keepdim=True)
@@ -126,8 +127,11 @@ def solve_pair(features, q, references, *, joint_reweight=False, radius_cdf=Fals
         include, middle = references[:, :-1], references[:, -1:]
     stable = include * (length.T >= STABLE).to(include)
     unit = q / length.clamp_min(1e-12)
-    radial = (regress(radius, cumulative_targets(length), include) if radius_cdf
-              else regress(radius, length, include, middle))
+    # The input-routing control widens only magnitude regression. The local
+    # direction residual below still uses the original 19-coordinate map.
+    amplitude_x = radius if magnitude_features is None else magnitude_features
+    radial = (regress(amplitude_x, cumulative_targets(length), include) if radius_cdf
+              else regress(amplitude_x, length, include, middle))
     axial = regress(phase, unit, stable)
     if frame is not None:
         residual = unit[None] - (axial[:, :1] + phase[None] @ axial[:, 1:])
@@ -147,10 +151,10 @@ def solve_pair(features, q, references, *, joint_reweight=False, radius_cdf=Fals
             regress(phase, unit, stable * weight))
 
 
-def polar(features, coefficients, *, radius_cdf=False, frame=None):
+def polar(features, coefficients, *, radius_cdf=False, frame=None, magnitude_features=None):
     def apply(x, w):
         return w[:, 0] + (x[:, None] @ w[:, 1:]).squeeze(1)
-    score = apply(features[0], coefficients[0])
+    score = apply(features[0] if magnitude_features is None else magnitude_features, coefficients[0])
     amplitude = conditional_median(score) if radius_cdf else score.squeeze(1).clamp_min(0.)
     split = features[1].shape[1] + 1
     raw = apply(features[1], coefficients[1][:, :split])
@@ -178,7 +182,8 @@ class SplitKernelFlow(CurvatureFlow):
         del self.sia_readout
         self.joint_reweight = getattr(args, 'joint_support_reweight', False)
         self.radius_cdf = getattr(args, 'radius_cdf', False)
-        self.meridian_residual = getattr(args, 'meridian_residual', False) and self.module_control != 'without_residual'
+        self.meridian_residual = getattr(args, 'meridian_residual', False) and not removes(
+            self.module_control, 'without_residual')
         for key in ('center', 'scale'):
             values = torch.tensor(stats['split_kernel'][key], dtype=torch.float64)
             self.register_buffer('input_' + key, values, persistent=False)
@@ -193,7 +198,8 @@ class SplitKernelFlow(CurvatureFlow):
         self.register_buffer('ready', torch.tensor(False))
         for prefix in ('fit_', 'fixed_'):
             width = BINS - 1 if self.radius_cdf and prefix == 'fit_' else 1
-            self.register_buffer(prefix + 'radius', torch.zeros(1, RADIUS_DIM+1, width, dtype=torch.float64))
+            dim = PHASE_DIM if self.module_control == 'radius_also_power' else RADIUS_DIM
+            self.register_buffer(prefix + 'radius', torch.zeros(1, dim+1, width, dtype=torch.float64))
             rows = PHASE_DIM + 1 + (RADIUS_DIM + 1 if self.meridian_residual else 0)
             self.register_buffer(prefix + 'direction', torch.zeros(1, rows, 2, dtype=torch.float64))
         self.training_support = None
@@ -205,9 +211,15 @@ class SplitKernelFlow(CurvatureFlow):
             x = feature_control(x, 'without_power')
         base = (x[:, :RADIUS_DIM], x)
         changes = (self.radial_map(base[0].float()), self.phase_map(base[1].float()))
-        if self.module_control == 'linear_readout':
+        if removes(self.module_control, 'linear_readout'):
             return base, torch.cat(changes, dim=1)
         return tuple(z + dz for z, dz in zip(base, changes, strict=True)), torch.cat(changes, dim=1)
+
+    def magnitude_features(self, features, x):
+        """Expose existing standardized power moments only to the scalar ridge."""
+        if self.module_control == 'radius_also_power':
+            return torch.cat((features[0], x[:, RADIUS_DIM:]), dim=1)
+        return None
 
     def frame(self, x, *, isotropic=False):
         if not self.meridian_residual:
@@ -225,7 +237,8 @@ class SplitKernelFlow(CurvatureFlow):
         for name, z in [('fit_', mapped), ('fixed_', control)]:
             a, d = solve_pair(z, q, None, joint_reweight=self.joint_reweight and name == 'fit_',
                               radius_cdf=self.radius_cdf and name == 'fit_',
-                              frame=self.frame(x, isotropic=name == 'fixed_'))
+                              frame=self.frame(x, isotropic=name == 'fixed_'),
+                              magnitude_features=self.magnitude_features(z, x))
             getattr(self, name + 'radius').copy_(a)
             getattr(self, name + 'direction').copy_(d)
         self.ready.fill_(True)
@@ -235,7 +248,7 @@ class SplitKernelFlow(CurvatureFlow):
         return feature_control((raw - self.input_center) / self.input_scale, self.module_control)
 
     def image_condition(self, pre, clinical, change):
-        if self.module_control == 'without_spatial':
+        if removes(self.module_control, 'without_spatial'):
             zeros = pre.new_zeros((len(pre), 64, *pre.shape[-2:]))
             embedding, tokens = self.unet.clinical_encoder(clinical)
             spatial = self.unet.clinical_fusion(zeros, embedding, tokens)
@@ -243,7 +256,7 @@ class SplitKernelFlow(CurvatureFlow):
             spatial = self.unet.project_features(self.condition_encoder(pre))
         else:
             spatial = self.unet.prepare_condition(self.condition_encoder(pre), clinical)
-        if self.module_control == 'without_bridge':
+        if removes(self.module_control, 'without_bridge'):
             return spatial
         gain, offset = (.1 * self.modulation(change).tanh())[:, :, None, None].chunk(2, dim=1)
         return spatial * (1 + gain) + offset
@@ -261,12 +274,14 @@ class SplitKernelFlow(CurvatureFlow):
             x, q = self.training_support
             support, _ = self.transform(x)
             coefficients = solve_pair(support, q, training_reference, joint_reweight=self.joint_reweight,
-                                      radius_cdf=self.radius_cdf, frame=self.frame(x))
+                                      radius_cdf=self.radius_cdf, frame=self.frame(x),
+                                      magnitude_features=self.magnitude_features(support, x))
         else:
             if training_reference is not None or not self.ready.item():
                 raise ValueError('Evaluation requires the compiled full training fold')
             coefficients = self.fit_radius, self.fit_direction
-        values = polar(query, coefficients, radius_cdf=self.radius_cdf, frame=self.frame(inputs))
+        values = polar(query, coefficients, radius_cdf=self.radius_cdf, frame=self.frame(inputs),
+                       magnitude_features=self.magnitude_features(query, inputs))
         prediction = tuple(t.to(pre) for t in values)
         condition = self.image_condition(pre, clinical, change)
         coeff = self.unet.velocity(torch.cat((reference, condition), dim=1))
@@ -280,6 +295,7 @@ class SplitKernelFlow(CurvatureFlow):
         x = self.inputs(pre, pre_mask, clinical)
         matched = self.joint_reweight or self.radius_cdf or self.meridian_residual
         control = self.transform(x)[0] if matched else (x[:, :RADIUS_DIM], x)
-        fixed = polar(control, (self.fixed_radius, self.fixed_direction), frame=self.frame(x, isotropic=True))
+        fixed = polar(control, (self.fixed_radius, self.fixed_direction), frame=self.frame(x, isotropic=True),
+                      magnitude_features=self.magnitude_features(control, x))
         output['fixed_ridge_vector'] = fixed[0].to(pre)
         return output

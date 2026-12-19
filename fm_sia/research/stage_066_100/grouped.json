@@ -1,0 +1,169 @@
+{
+  "selection_protocol": "9c2a8bda71844353f0ecd14dcb0ddfd02c1635fb",
+  "selection_sha256": "f125320b566969086ec8f9cee5aea241429b3e31eedab6ac619614a346ad4725",
+  "fixed_after": 100,
+  "tuning": false,
+  "parent": "100_4",
+  "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+  "factors": {
+    "A": [
+      "spatial",
+      "detail"
+    ],
+    "B": [
+      "coverage",
+      "power_and_frame"
+    ],
+    "C": [
+      "learned_readout",
+      "bridge"
+    ]
+  },
+  "main_effects": {
+    "A": [
+      "adjusted_accuracy"
+    ],
+    "B": [
+      "SIA_MAE",
+      "Axis_ge_0p1D_MAE_deg"
+    ],
+    "C": [
+      "MAE"
+    ]
+  },
+  "primary_estimand": "parent_vs_single_group_removal",
+  "family_size": 4,
+  "secondary_estimand": "four_background_average_and_factorial_interactions",
+  "control_cells": {
+    "111": "100_4",
+    "011": "100_G01",
+    "101": "100_G02",
+    "110": "100_G03",
+    "100": "100_G04",
+    "010": "100_G05",
+    "001": "100_G06",
+    "000": "100_G07"
+  },
+  "nested": {
+    "A": [
+      "100_G01",
+      "100_A05",
+      "100_A22",
+      "100_4"
+    ],
+    "B": [
+      "100_G02",
+      "100_G08",
+      "100_A28",
+      "100_4"
+    ],
+    "C": [
+      "100_G03",
+      "100_A04",
+      "100_A26",
+      "100_4"
+    ]
+  },
+  "routing_probe": "100_G09",
+  "controls": [
+    {
+      "id": "100_G01",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "minus",
+      "module": "group_011",
+      "label": "去结构学习",
+      "change": "A 关闭，保留术前参考图和临床 FiLM，移除多尺度空间条件与二阶监督",
+      "primary": "adjusted_accuracy",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_G02",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "minus",
+      "module": "group_101",
+      "label": "去眼部几何",
+      "change": "B 关闭，回归仅用临床量，禁用覆盖量、功率矩和局部方向修正",
+      "primary": "SIA_MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_G03",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "minus",
+      "module": "group_110",
+      "label": "去共享学习",
+      "change": "C 关闭，保留固定极坐标回归，关闭学习特征变换及其图像调制",
+      "primary": "MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_G04",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "cross",
+      "module": "group_100",
+      "label": "仅结构学习",
+      "change": "仅 A，固定临床回归，无回归特征调制",
+      "primary": "adjusted_accuracy",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_G05",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "cross",
+      "module": "group_010",
+      "label": "仅眼部几何",
+      "change": "仅 B，固定几何回归，无多尺度空间条件和二阶监督",
+      "primary": "SIA_MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_G06",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "cross",
+      "module": "group_001",
+      "label": "仅共享学习",
+      "change": "仅 C，从临床量学习回归及调制，保留图像值监督",
+      "primary": "MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_G07",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "cross",
+      "module": "group_000",
+      "label": "共同骨架",
+      "change": "三个设计均关闭，保留术前参考、临床 FiLM、平滑源及临床极坐标岭回归",
+      "primary": "MAE",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_G08",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "route",
+      "module": "no_power_path",
+      "label": "去完整功率路径",
+      "change": "保留覆盖量，同时移除功率矩的直接输入与子午线残差",
+      "primary": "Axis_ge_0p1D_MAE_deg",
+      "scope": "retrain"
+    },
+    {
+      "id": "100_G09",
+      "parent": "100_4",
+      "parent_source_commit": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+      "block": "route",
+      "module": "radius_also_power",
+      "label": "幅值也读功率",
+      "change": "只给幅值岭回归追加方向支路已用的十五个标准化功率量，方向残差与调制输入不变",
+      "primary": "SIA_MAE",
+      "scope": "retrain"
+    }
+  ]
+}

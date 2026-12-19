@@ -23,7 +23,7 @@ from visualization import save_visuals, visualization_spec
 from model.encoder import ConditionEncoder
 from model.unet import ConditionalUNet
 from model.ema import EMA
-from model.module_controls import CONTROLS, check_control
+from model.module_controls import ALL_CONTROLS, check_control
 from model.fm_sia import JointFlowMatching, fixed_sia_noise
 from clinical_features import prepare_clinical_features, PRE_VECTOR, EYE_SIGN
 from task_balancing import (BALANCE_DEFAULTS, build_task_balancer,
@@ -120,8 +120,8 @@ def get_args(argv=None):
                    help='Match SIA differences between training patients alongside individual targets')
     p.add_argument('--optical_neighbour_loss', action='store_true',
                    help='Use cross-patient optical neighbours for training-only polar supervision')
-    p.add_argument('--module_control', choices=CONTROLS, default='none',
-                   help='Fixed single-module control for the validation-selected models through 100')
+    p.add_argument('--module_control', choices=ALL_CONTROLS, default='none',
+                   help='Fixed single or grouped control for the validation-selected models through 100')
     p.add_argument('--meridian_residual', action='store_true',
                    help='Regress a stable-axis residual in the preoperative double-angle frame')
     p.add_argument('--radius_cdf', action='store_true',

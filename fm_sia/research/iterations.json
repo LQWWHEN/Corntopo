@@ -12154,5 +12154,30 @@
     "cross_fold_validation_exclusion": "completed",
     "remaining_checkpoints": 0,
     "private_report": "verified"
+  },
+  "grouped_paper_controls": {
+    "status": "fixed_prior_to_training",
+    "parent": "100_4",
+    "plan": "stage_066_100/grouped.json",
+    "protocol": "stage_066_100/GROUPED.md",
+    "cells": 8,
+    "archive_reuse": [
+      "100_4",
+      "100_A04",
+      "100_A05",
+      "100_A22",
+      "100_A26",
+      "100_A28"
+    ],
+    "new_trainings": 9,
+    "folds": [
+      1,
+      2,
+      3
+    ],
+    "epochs": 200,
+    "tuning_allowed": false,
+    "test_selection": false,
+    "test_scope": "all_frozen_configurations"
   }
 }

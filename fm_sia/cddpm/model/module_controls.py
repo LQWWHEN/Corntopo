@@ -1,4 +1,4 @@
-"""One optional intervention on one of the three validation-selected split-kernel models."""
+"""Registered single and grouped interventions on the frozen split-kernel models."""
 
 CONTROLS = (
     'none', 'without_residual', 'fixed_frame', 'without_mean',
@@ -7,14 +7,35 @@ CONTROLS = (
     'without_clinical', 'without_coverage', 'without_power', 'without_direct_power',
 )
 
+# Bits indicate *retained* groups. The unmodified 111 cell is the archived parent.
+_GROUPS = (
+    ('without_spatial', 'without_detail'),
+    ('without_coverage', 'without_power', 'without_residual'),
+    ('linear_readout', 'without_bridge'),
+)
+GROUPED = {
+    f'group_{bits:03b}': frozenset(name for bit, group in zip(f'{bits:03b}', _GROUPS)
+                                    if bit == '0' for name in group)
+    for bits in range(7)
+}
+GROUPED['no_power_path'] = frozenset(('without_power', 'without_residual'))
+GROUPED['radius_also_power'] = frozenset()
+ALL_CONTROLS = CONTROLS + tuple(GROUPED)
+
+
+def removes(mode, name):
+    return mode == name or name in GROUPED.get(mode, ())
+
 
 def check_control(args):
     mode = getattr(args, 'module_control', 'none')
     if mode == 'none':
         return
-    if (mode not in CONTROLS or not args.split_kernel_readout or args.paired_shape_loss
+    if (mode not in ALL_CONTROLS or not args.split_kernel_readout or args.paired_shape_loss
             or args.joint_support_reweight or args.radius_cdf):
         raise ValueError('A fixed intervention requires a registered split-kernel parent')
+    if mode in GROUPED and (not args.meridian_residual or args.aperture_moments):
+        raise ValueError('Grouped controls require the native meridian parent')
     if mode in ('fixed_frame', 'without_residual') and not args.meridian_residual:
         raise ValueError('Direction residual control requires a meridian residual')
     if mode == 'native_moments' and not args.aperture_moments:
@@ -27,9 +48,13 @@ def check_control(args):
 
 def feature_control(x, mode):
     """Zero the same standardized coordinates in the support bank and queries."""
-    omit = {'without_clinical': slice(0, 4), 'without_coverage': slice(4, 19),
-            'without_power': slice(19, 34)}.get(mode)
-    if omit is None:
+    if removes(mode, 'without_power'):
+        omit = slice(4 if removes(mode, 'without_coverage') else 19, 34)
+    elif mode == 'without_coverage':
+        omit = slice(4, 19)
+    elif mode == 'without_clinical':
+        omit = slice(0, 4)
+    else:
         return x
     kept = x.clone()
     kept[:, omit] = 0.
