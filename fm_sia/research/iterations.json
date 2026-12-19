@@ -12121,7 +12121,7 @@
     "remaining_checkpoints": 0
   },
   "matched_module_supplement": {
-    "status": "fixed_before_training",
+    "status": "completed_paused",
     "after": "100",
     "new_iteration": false,
     "plan": "stage_066_100/supplement.json",
@@ -12145,6 +12145,14 @@
     "epochs": 200,
     "tuning_allowed": false,
     "test_scope": "all_frozen_configurations",
-    "test_selection": false
+    "test_selection": false,
+    "training_source": "85c022c9488fede3bf5d49379a17bf7f6026d6dc",
+    "analysis": "stage_066_100/matched_consistency.py",
+    "validation_readback": "verified",
+    "test_status": "completed_and_verified",
+    "paired_intervals": "completed",
+    "cross_fold_validation_exclusion": "completed",
+    "remaining_checkpoints": 0,
+    "private_report": "verified"
   }
 }
