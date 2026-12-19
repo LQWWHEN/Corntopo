@@ -33,6 +33,15 @@ def read_raw_map(data_root, map_name, label, phase, image_size, invalid_zero=Fal
     return image, mask
 
 
+def observed_preoperative_mask(data_root, label, image_size, disk):
+    """Pre-fill measurements for the coverage-only control. Never read a follow-up mask."""
+    path = Path(data_root)/'observed'/'FRONT'/f'{label}_pre.npy'
+    mask = center_crop(np.load(path, allow_pickle=False), image_size)
+    if mask.dtype != np.bool_ or mask.shape != disk.shape or (mask & ~disk).any():
+        raise ValueError('Expected an original preoperative mask within the completed disk')
+    return mask
+
+
 def numeric_features(df, columns):
     missing = set(columns)-set(df.columns)
     if missing:
@@ -215,6 +224,11 @@ class CornealTopoDataset(Dataset):
         label = self.labels[idx]
         row = self.rows.loc[label]
         pre, mask_pre = self.load_maps(self.input_maps, label, 'pre')
+        if getattr(self.opt, 'module_control', 'none') == 'observed_pre_coverage':
+            seen = observed_preoperative_mask(self.data_root, label, self.image_size, mask_pre[0].bool().numpy())
+            # The second plane only supplies the original coverage statistics.
+            # The training/evaluation masks and normalized FRONT plane are unchanged.
+            pre = torch.cat((pre, torch.from_numpy(seen)[None].to(pre)), dim=0)
         post, mask_post = self.load_maps(self.output_maps, label, 'post')
         clinical = np.asarray([float(row[c]) for c in self.conditions], np.float32)
         if self.clinical_mean is not None:

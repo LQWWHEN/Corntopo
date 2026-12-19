@@ -12178,6 +12178,16 @@
     "epochs": 200,
     "tuning_allowed": false,
     "test_selection": false,
-    "test_scope": "all_frozen_configurations"
+    "test_scope": "all_frozen_configurations",
+    "training_source": "3d57b5940cc4646c7635b793fb4f51d5462cb14f",
+    "analysis_source": "61ea8edf4332560b8af50f27c587863fc01e7129",
+    "analysis": "stage_066_100/grouped_effects.py",
+    "circle_sensitivity": {
+      "parent": "100_P01",
+      "new_trainings": 5,
+      "plan": "stage_066_100/grouped_circle.json",
+      "selection": false,
+      "tuning": false
+    }
   }
 }

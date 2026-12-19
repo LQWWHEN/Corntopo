@@ -1,0 +1,107 @@
+{
+  "parent": "100_P01",
+  "parent_source": "d6555a22929f1c56db263404ce2d18e290b89e5a",
+  "model": "100_4",
+  "same_implementation_via": "3d57b5940cc4646c7635b793fb4f51d5462cb14f",
+  "domain_recipe_sha256": "6724950ec7b06c4943843b384c45fdc74fd340cb38e36c8001b09764028db70c",
+  "group_recipe_sha256": "f0295e841e6c2489aa4d794198f8b2653068762ebad46dda2dc9648d75d15d0b",
+  "training": {
+    "folds": [
+      1,
+      2,
+      3
+    ],
+    "pool": 10,
+    "epochs": 200,
+    "batch_size": 8,
+    "seed": 42,
+    "ema": false,
+    "config": "100_P01 except module_control and save_dir",
+    "monitor_minutes": 60,
+    "checkpoint": "per-fold minimum normalized validation MAE on complete disk",
+    "test": "each block after all validation selections frozen for that block, load original weights",
+    "cleanup": "remove verified checkpoints after each test"
+  },
+  "comparison": {
+    "endpoint": "SIA magnitude MAE for restoring observed preoperative coverage on the completed 9 mm disk",
+    "secondary": "A/B/C omissions and scaffold vs P01, full disk vs original paired pixels, interaction of preoperative coverage and preprocessing",
+    "reference": "archived 100_P01, native 100_4 and 100_A28 on the shared observed region only for the cross-protocol contrast",
+    "normalization": "shared per-fold training range from processed FRONT",
+    "image": [
+      "PSNR",
+      "SSIM",
+      "RMSE",
+      "MAE",
+      "RMSE_raw",
+      "MAE_raw"
+    ],
+    "sia": [
+      "SIA_MAE",
+      "SIA_RMSE",
+      "Vector_RMSE",
+      "Axis_ge_0p1D_MAE_deg",
+      "Axis_nonzero_MAE_deg"
+    ],
+    "axis": "period 180 degrees, true magnitude >= 0.1 D primary; > 1e-8 nonzero; undefined prediction 90 degrees",
+    "regions": [
+      "full_disk",
+      "original_pair"
+    ],
+    "splits": [
+      "validation",
+      "test"
+    ],
+    "aggregation": "equal weight across 3 folds with population SD",
+    "bootstrap": {
+      "unit": "patient, one draw shared by both eyes, folds and arms",
+      "repetitions": 20000,
+      "seed": 100303,
+      "interval": "paired percentile 95%, secondary intervals descriptive"
+    },
+    "sensitivity": "test exclude patients who occurred in any validation fold, no model selection"
+  },
+  "tuning": false,
+  "selection": false,
+  "cohort": "same_three_folds",
+  "design": "same_model_preprocessing_sensitivity",
+  "controls": [
+    {
+      "id": "100_P11",
+      "module": "group_011",
+      "native_control": "100_G01",
+      "block": "disk"
+    },
+    {
+      "id": "100_P12",
+      "module": "group_101",
+      "native_control": "100_G02",
+      "block": "disk"
+    },
+    {
+      "id": "100_P13",
+      "module": "group_110",
+      "native_control": "100_G03",
+      "block": "disk"
+    },
+    {
+      "id": "100_P14",
+      "module": "group_000",
+      "native_control": "100_G07",
+      "block": "support"
+    },
+    {
+      "id": "100_P15",
+      "module": "observed_pre_coverage",
+      "native_control": null,
+      "block": "support"
+    }
+  ],
+  "primary_probe": "SIA_MAE",
+  "scope": "fixed_controls_only",
+  "joint_support": [
+    "100_A28",
+    "100_4",
+    "100_P01",
+    "100_P15"
+  ]
+}

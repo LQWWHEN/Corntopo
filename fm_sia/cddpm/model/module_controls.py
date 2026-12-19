@@ -20,7 +20,7 @@ GROUPED = {
 }
 GROUPED['no_power_path'] = frozenset(('without_power', 'without_residual'))
 GROUPED['radius_also_power'] = frozenset()
-ALL_CONTROLS = CONTROLS + tuple(GROUPED)
+ALL_CONTROLS = CONTROLS + tuple(GROUPED) + ('observed_pre_coverage',)
 
 
 def removes(mode, name):
@@ -34,8 +34,11 @@ def check_control(args):
     if (mode not in ALL_CONTROLS or not args.split_kernel_readout or args.paired_shape_loss
             or args.joint_support_reweight or args.radius_cdf):
         raise ValueError('A fixed intervention requires a registered split-kernel parent')
-    if mode in GROUPED and (not args.meridian_residual or args.aperture_moments):
+    if (mode in GROUPED or mode == 'observed_pre_coverage') and (
+            not args.meridian_residual or args.aperture_moments):
         raise ValueError('Grouped controls require the native meridian parent')
+    if mode == 'observed_pre_coverage' and args.augmentation != 'none':
+        raise ValueError('The registered preoperative coverage control uses fixed device coordinates')
     if mode in ('fixed_frame', 'without_residual') and not args.meridian_residual:
         raise ValueError('Direction residual control requires a meridian residual')
     if mode == 'native_moments' and not args.aperture_moments:

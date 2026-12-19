@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from dataloader import numeric_features, read_raw_map
+from dataloader import numeric_features, observed_preoperative_mask, read_raw_map
 from model.aperture_moments import ApertureMoments
 from model.curvature_flow import CurvatureFlow
 from model.meridian_residual import fit_residual, meridian, rotate
@@ -32,7 +32,7 @@ def quadrature():
     return torch.from_numpy((bands[:, None] * basis).reshape(15, -1))
 
 
-def moments(pre, mask, clinical, grid, correction=None):
+def moments(pre, mask, clinical, grid, correction=None, *, coverage=None):
     """Optional angular correction leaves the coverage, means and clinical inputs intact."""
     visible = mask.bool()
     observed = (visible.flatten(1).to(grid) @ grid.T).view(-1, 3, 5)
@@ -40,7 +40,8 @@ def moments(pre, mask, clinical, grid, correction=None):
     totals = (image @ grid.T).view(-1, 3, 5)
     mass = observed[:, :, :1]
     full = grid.sum(dim=1).view(1, 3, 5)
-    support = torch.cat([mass, observed[:, :, 1:] - full[:, :, 1:]], dim=2)
+    measured = observed if coverage is None else (coverage.flatten(1).to(grid) @ grid.T).view(-1, 3, 5)
+    support = torch.cat([measured[:, :, :1], measured[:, :, 1:] - full[:, :, 1:]], dim=2)
     denom = mass.clamp_min(1e-15)
     mean = totals[:, :, :1] / denom
     angular = ((totals[:, :, 1:] - mean * observed[:, :, 1:]) / denom
@@ -79,8 +80,13 @@ def fit_split_kernel(args, frame, labels, image, clinical, device):
         masks.append(known)
     grid = quadrature()
     correction = ApertureMoments(grid) if aperture_active(args) else None
+    coverage = None
+    if getattr(args, 'module_control', 'none') == 'observed_pre_coverage':
+        seen = [observed_preoperative_mask(args.data_root, k, args.image_size, mask)
+                for k, mask in zip(labels, masks, strict=True)]
+        coverage = torch.from_numpy(np.stack(seen))[:, None]
     x = moments(torch.from_numpy(np.stack(values))[:, None], torch.from_numpy(np.stack(masks))[:, None],
-                torch.from_numpy(covariates), grid, correction)
+                torch.from_numpy(covariates), grid, correction, coverage=coverage)
     center, std = x.mean(0), x.std(0, unbiased=False)
     scale = torch.where(std >= 1e-8, std, 1.)
     x = feature_control((x - center) / scale, getattr(args, 'module_control', 'none'))
@@ -244,7 +250,10 @@ class SplitKernelFlow(CurvatureFlow):
         self.ready.fill_(True)
 
     def inputs(self, pre, mask, clinical):
-        raw = moments(pre, mask, clinical, self.grid_weights, self.aperture)
+        coverage = None
+        if self.module_control == 'observed_pre_coverage':
+            pre, coverage = pre.split(1, dim=1)
+        raw = moments(pre, mask, clinical, self.grid_weights, self.aperture, coverage=coverage)
         return feature_control((raw - self.input_center) / self.input_scale, self.module_control)
 
     def image_condition(self, pre, clinical, change):
@@ -264,8 +273,10 @@ class SplitKernelFlow(CurvatureFlow):
     def fields(self, pre, clinical, pre_mask, training_reference=None):
         known = pre_mask.to(pre)
         pre = torch.where(known.bool(), pre, 0.)
-        reference = pre if self.module_control == 'without_mean' else pre + self.reference(pre, known)
         inputs = self.inputs(pre, known, clinical)
+        if self.module_control == 'observed_pre_coverage':
+            pre = pre[:, :1]
+        reference = pre if self.module_control == 'without_mean' else pre + self.reference(pre, known)
         query, change = self.transform(inputs)
         if self.training:
             if training_reference is None or self.training_support is None:
