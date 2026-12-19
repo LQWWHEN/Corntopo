@@ -12188,6 +12188,17 @@
       "plan": "stage_066_100/grouped_circle.json",
       "selection": false,
       "tuning": false
+    },
+    "simplification": {
+      "parent": "100_4",
+      "plan": "stage_066_100/grouped_direct.json",
+      "new_trainings": [
+        "100_G10",
+        "100_G11"
+      ],
+      "selection": false,
+      "tuning": false,
+      "status": "fixed_prior_to_training"
     }
   }
 }

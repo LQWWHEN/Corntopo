@@ -20,6 +20,8 @@ GROUPED = {
 }
 GROUPED['no_power_path'] = frozenset(('without_power', 'without_residual'))
 GROUPED['radius_also_power'] = frozenset()
+GROUPED['direct_change'] = frozenset(('without_mean', 'without_smoothing'))
+GROUPED['direct_change_unshared'] = GROUPED['direct_change'] | GROUPED['group_110']
 ALL_CONTROLS = CONTROLS + tuple(GROUPED) + ('observed_pre_coverage',)
 
 

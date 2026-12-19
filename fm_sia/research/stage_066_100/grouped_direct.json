@@ -1,0 +1,25 @@
+{
+  "scope": "Exploratory simplification within the 100_4 ablation, after primary controls",
+  "parent": "100_4",
+  "parent_source": "98df8fd075bee43f28aa0ffce9f9452b4641ff6e",
+  "primary_plan": "grouped.json",
+  "existing_control_source": "3d57b5940cc4646c7635b793fb4f51d5462cb14f",
+  "tuning": false,
+  "selection": false,
+  "additional_model_candidates": false,
+  "domain": "native",
+  "fixed": ["group_A", "group_B", "patient_split", "training_schedule", "parent_hyperparameters"],
+  "controls": [
+    {"id": "100_G10", "module": "direct_change", "block": "direct"},
+    {"id": "100_G11", "module": "direct_change_unshared", "block": "direct"}
+  ],
+  "two_by_two": {
+    "mean_then_smoothing_given_sharing": ["100_G10", "100_A23", "100_A03", "100_4"],
+    "image_priors_then_sharing": ["100_G11", "100_G03", "100_G10", "100_4"]
+  },
+  "cell_order": ["00", "10", "01", "11"],
+  "contrast_direction": "positive means a benefit of removal, including loss of smoothing and mean together",
+  "questions": ["highpass_rmse_D", "MAE", "adjusted_accuracy", "SIA_MAE", "Axis_ge_0p1D_MAE_deg"],
+  "diagnostics": ["raw SIA equality of 100_G11 and 100_G03", "common validation epoch 20"],
+  "protocol": "Freeze all validation selections before testing, report every configuration, audit and remove temporary weights."
+}

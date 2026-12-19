@@ -276,7 +276,7 @@ class SplitKernelFlow(CurvatureFlow):
         inputs = self.inputs(pre, known, clinical)
         if self.module_control == 'observed_pre_coverage':
             pre = pre[:, :1]
-        reference = pre if self.module_control == 'without_mean' else pre + self.reference(pre, known)
+        reference = pre if removes(self.module_control, 'without_mean') else pre + self.reference(pre, known)
         query, change = self.transform(inputs)
         if self.training:
             if training_reference is None or self.training_support is None:
@@ -296,7 +296,7 @@ class SplitKernelFlow(CurvatureFlow):
         prediction = tuple(t.to(pre) for t in values)
         condition = self.image_condition(pre, clinical, change)
         coeff = self.unet.velocity(torch.cat((reference, condition), dim=1))
-        source = (coeff[:, :1] * known if self.module_control == 'without_smoothing'
+        source = (coeff[:, :1] * known if removes(self.module_control, 'without_smoothing')
                   else self.grid.smooth(coeff[:, :1], known))
         return reference, source, None, prediction
 

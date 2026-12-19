@@ -12,7 +12,8 @@ from model.split_kernel import patient_references, solve_pair
 
 
 def test_registered_groups():
-    assert set(GROUPED) == {f'group_{i:03b}' for i in range(7)} | {'no_power_path', 'radius_also_power'}
+    assert set(GROUPED) == {f'group_{i:03b}' for i in range(7)} | {
+        'no_power_path', 'radius_also_power', 'direct_change', 'direct_change_unshared'}
     with pytest.raises(ValueError, match='meridian'):
         arguments(['--module_control', 'group_000'])
 
@@ -23,6 +24,8 @@ def test_group(mode):
     torch.set_num_threads(1)
     train.seed_everything(903, strict=True)
     a, b, c = (bit == '1' for bit in (mode[-3:] if mode.startswith('group_') else '111'))
+    if mode == 'direct_change_unshared':
+        c = False
     power = b and mode != 'no_power_path'
     wider = mode == 'radius_also_power'
     args = arguments(['--meridian_residual', '--module_control', mode])
@@ -60,6 +63,14 @@ def test_group(mode):
     torch.testing.assert_close(out['loss_image'], out['loss_power_value'] + a*out['loss_power_detail'])
     m.eval()
     m.compile_support()
+    if mode in ('direct_change', 'direct_change_unshared'):
+        # The source must be the unfiltered coefficient on observed sites.
+        base, source, _, _ = m.fields(pre, clinical, mask)
+        assert torch.equal(base, pre)
+        conditioning = m.image_condition(pre, clinical, delta)
+        expected = m.unet.velocity(torch.cat((pre, conditioning), dim=1))[:, :1] * mask
+        torch.testing.assert_close(source, expected)
+        assert not source[~mask].count_nonzero()
     if wider:
         z = m.transform(x)[0]
         torch.testing.assert_close(m.magnitude_features(z, x), torch.cat([z[0], x[:, 19:]], dim=1))
