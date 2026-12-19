@@ -38,3 +38,25 @@ def test_interactions():
     assert sum('adjusted' in d for row in result['effects'].values() for d in row.values()) == 4
     assert 'adjusted' in result['effects']['C|11']['MAE']
     assert result['effects']['A']['adjusted_accuracy']['mean'] == 0
+
+
+def test_omission_interactions():
+    from direct_effects import design as direct_design
+    from grouped_effects import paired_contrasts
+    weights = direct_design(json.loads((ROOT/'grouped_direct.json').read_bytes()))
+    error = {'100_4': 10, '100_A03': 8, '100_A23': 9, '100_G10': 5,
+             '100_G03': 11, '100_G11': 4}
+    folds = []
+    for f in range(3):
+        people = list(range(f*10, f*10+10))
+        row = [[1, x, 2, .9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2] for x in error.values()]
+        pairs = [(p, q) for p in people for q in people if p < q]
+        folds.append((people, [row]*10, pairs, np.ones((len(pairs), len(error)))))
+    result = paired_contrasts(folds, list(error), weights, draws=24)
+    assert result['primary_count'] == 0
+    for name, expected in {'drop_mean': 2, 'drop_smoothing': 1, 'drop_both': 5,
+                           'interaction_mean_smoothing': 2, 'drop_all_three': 6,
+                           'drop_sharing': -1, 'interaction_priors_sharing': 2}.items():
+        item = result['effects'][name]['MAE']
+        np.testing.assert_allclose([item['mean'], *item['folds'], *item['ci']], expected)
+        assert 'adjusted' not in item

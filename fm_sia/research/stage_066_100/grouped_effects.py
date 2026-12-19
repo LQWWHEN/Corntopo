@@ -53,6 +53,13 @@ def analyze(folds, names, study, *, draws=DRAWS):
     hypotheses = {(k + '|11', m) for k, metrics in study['main_effects'].items() for m in metrics}
     if len(hypotheses) != study['family_size'] or len(folds) != 3:
         raise ValueError('The locked family and all folds are required')
+    return paired_contrasts(folds, names, contrasts, hypotheses=hypotheses, draws=draws)
+
+
+def paired_contrasts(folds, names, contrasts, *, hypotheses=(), draws=DRAWS):
+    """Use identical patient draws for every cell. Exploratory contrasts have no primary family."""
+    if len(folds) != 3:
+        raise ValueError('Three folds are required')
     if len(set(names)) != len(names) or set(names) != set().union(*contrasts.values()):
         raise ValueError('Unregistered or missing control')
     if any(sum(w.values()) for w in contrasts.values()):
@@ -71,7 +78,7 @@ def analyze(folds, names, study, *, draws=DRAWS):
         dest[:] = sum(_estimate(row, counts) for row in indexed) / len(indexed)
     if not np.isfinite(estimates).all():
         raise ValueError('Undefined bootstrap estimate')
-    tail = .025 / len(hypotheses)
+    tail = .025 / max(1, len(hypotheses))
     results = {k: {} for k in contrasts}
     for j, metric in enumerate(METRICS):
         samples = estimates[:, :, j] @ weights.T * SENSE[j]
